@@ -1,0 +1,159 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/constants/app_assets.dart';
+import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_text_styles.dart';
+import '../controllers/verify_number_controller.dart';
+import '../widgets/otp_digit_box.dart';
+
+/// Responsive OTP verification screen matching the Rai Bus visual design.
+class VerifyNumberView extends StatelessWidget {
+  const VerifyNumberView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.scaffoldLight,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final double width = constraints.maxWidth;
+          final bool isWide = width >= 600;
+          final double iconSize = (isWide ? 150.0 : width * 0.36).clamp(115.0, 170.0);
+
+          return Stack(
+            children: [
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: Opacity(
+                  opacity: 0.45,
+                  child: Image.asset(
+                    AppAssets.buttonLogo,
+                    fit: BoxFit.fitWidth,
+                    alignment: Alignment.bottomCenter,
+                  ),
+                ),
+              ),
+              SafeArea(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 24,
+                    ),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 440),
+                      child: GetBuilder<VerifyNumberController>(
+                        builder: (controller) => _buildBody(
+                          controller: controller,
+                          iconSize: iconSize,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildBody({
+    required VerifyNumberController controller,
+    required double iconSize,
+  }) {
+    return Column(
+      children: [
+        Image.asset(AppAssets.lockLogo, width: iconSize, fit: BoxFit.contain),
+        const SizedBox(height: 18),
+        Text(
+          'Verify Your Number',
+          style: AppTextStyles.sectionTitle(fontSize: 24),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'We have sent a 4-digit verification code to',
+          textAlign: TextAlign.center,
+          style: AppTextStyles.bodyMuted(fontSize: 14),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          controller.config.phoneNumber,
+          style: AppTextStyles.sectionTitle(fontSize: 16),
+        ),
+        const SizedBox(height: 28),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: List.generate(controller.config.otpLength, (index) {
+            return Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              child: OtpDigitBox(
+                controller: controller.digitControllers[index],
+                focusNode: controller.focusNodes[index],
+                onChanged: (val) => controller.onDigitChanged(index, val),
+              ),
+            );
+          }),
+        ),
+        const SizedBox(height: 26),
+        Text(
+          'Resend code in ${controller.formattedTimer}',
+          style: AppTextStyles.bodyMuted(fontSize: 14),
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          onPressed: controller.remainingSeconds == 0 ? controller.resendCode : null,
+          child: Text(
+            'Resend Code',
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: controller.remainingSeconds == 0
+                  ? AppColors.deepNavy
+                  : AppColors.textMuted,
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        _buildVerifyButton(controller),
+        const SizedBox(height: 14),
+        TextButton(
+          onPressed: () => Get.back(),
+          child: const Text(
+            'Change Phone Number',
+            style: TextStyle(
+              color: AppColors.orange,
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVerifyButton(VerifyNumberController controller) {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: FilledButton(
+        onPressed: controller.isLoading ? null : controller.submitVerify,
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.deepNavy,
+          foregroundColor: AppColors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+          ),
+        ),
+        child: const Text(
+          'Verify',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+}
