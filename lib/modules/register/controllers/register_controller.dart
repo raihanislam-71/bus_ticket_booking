@@ -69,10 +69,7 @@ class RegisterController extends GetxController {
     clearFields();
     isLoading = false;
     update();
-    Get.toNamed(
-      '/verify-number',
-      arguments: {'phone': request.phoneNumber, 'flow': 'register'},
-    );
+    Get.toNamed('/verify-number', arguments: {'phone': request.phoneNumber});
   }
 
   @override
