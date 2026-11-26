@@ -8,6 +8,7 @@ import 'modules/login/views/login_view.dart';
 import 'modules/register/views/register_view.dart';
 import 'modules/reset_password/views/reset_password_view.dart';
 import 'modules/splash/views/splash_view.dart';
+import 'modules/verify_number/controllers/verify_number_controller.dart';
 import 'modules/verify_number/views/verify_number_view.dart';
 
 /// Root application widget configured with GetX routing and theme.
@@ -42,6 +43,11 @@ class BusTicketApp extends StatelessWidget {
         GetPage(
           name: '/verify-number',
           page: () => const VerifyNumberView(),
+          binding: BindingsBuilder(
+            () => Get.lazyPut<VerifyNumberController>(
+              VerifyNumberController.new,
+            ),
+          ),
         ),
         GetPage(
           name: '/forgot-password',
