@@ -15,7 +15,6 @@ class VerifyNumberController extends GetxController {
   Timer? _countdownTimer;
   int remainingSeconds = 30;
   bool isLoading = false;
-  String flow = 'register';
 
   @override
   void onInit() {
@@ -24,7 +23,6 @@ class VerifyNumberController extends GetxController {
     if (Get.arguments is Map) {
       final args = Get.arguments as Map;
       argPhone = args['phone']?.toString().trim() ?? '';
-      flow = args['flow']?.toString() ?? 'register';
     } else if (Get.arguments is String) {
       argPhone = (Get.arguments as String).trim();
     }
@@ -96,12 +94,7 @@ class VerifyNumberController extends GetxController {
     isLoading = false;
     update();
 
-    if (flow == 'forgot_password') {
-      Get.toNamed('/reset-password');
-    } else {
-      Get.offAllNamed('/login');
-      AppSnackbar.success('Verified', 'Account verified! Please login.');
-    }
+    Get.toNamed('/reset-password');
   }
 
   @override
