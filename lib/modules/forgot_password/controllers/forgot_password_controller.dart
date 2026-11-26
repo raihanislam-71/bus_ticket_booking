@@ -39,10 +39,7 @@ class ForgotPasswordController extends GetxController {
     clearFields();
     isLoading = false;
     update();
-    Get.toNamed(
-      '/verify-number',
-      arguments: {'phone': model.phoneNumber, 'flow': 'forgot_password'},
-    );
+    Get.toNamed('/verify-number', arguments: {'phone': model.phoneNumber});
   }
 
   @override
