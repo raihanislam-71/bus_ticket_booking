@@ -122,7 +122,10 @@ class VerifyNumberView extends StatelessWidget {
         _buildVerifyButton(controller),
         const SizedBox(height: 14),
         TextButton(
-          onPressed: () => Get.back(),
+          onPressed: () {
+            controller.clearOtp();
+            Get.back();
+          },
           child: const Text(
             'Change Phone Number',
             style: TextStyle(
