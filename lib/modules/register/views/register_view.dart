@@ -17,8 +17,12 @@ class RegisterView extends StatelessWidget {
       backgroundColor: AppColors.scaffoldLight,
       body: LayoutBuilder(
         builder: (context, constraints) {
+          final double width = constraints.maxWidth;
           final double height = constraints.maxHeight;
-          final double topBannerHeight = (height * 0.24).clamp(150.0, 220.0);
+          final double topBannerHeight = (width * 0.48)
+              .clamp(170.0, 220.0)
+              .clamp(0.0, height * 0.32)
+              .toDouble();
 
           return Stack(
             children: [
@@ -63,12 +67,10 @@ class RegisterView extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Center(
+                        Align(
+                          alignment: Alignment.topCenter,
                           child: SingleChildScrollView(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 24,
-                              vertical: 22,
-                            ),
+                            padding: const EdgeInsets.fromLTRB(24, 34, 24, 24),
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 440),
                               child: GetBuilder<RegisterController>(
@@ -94,7 +96,10 @@ class RegisterView extends StatelessWidget {
       key: controller.formKey,
       child: Column(
         children: [
-          Text('Create Account', style: AppTextStyles.sectionTitle(fontSize: 32)),
+          Text(
+            'Create Account',
+            style: AppTextStyles.sectionTitle(fontSize: 32),
+          ),
           const SizedBox(height: 6),
           Text(
             'Join Rai Bus for a better journey',
