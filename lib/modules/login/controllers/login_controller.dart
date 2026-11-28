@@ -58,6 +58,7 @@ class LoginController extends GetxController {
     isLoading = false;
     update();
 
+    Get.offAllNamed('/home');
     AppSnackbar.success('Welcome!', 'Login successful.');
   }
 
