@@ -1,0 +1,156 @@
+import 'package:get/get.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/constants/app_colors.dart';
+import '../controllers/payment_controller.dart';
+import '../widgets/booking_summary_card.dart';
+import '../widgets/coupon_code_card.dart';
+import '../widgets/payment_methods_card.dart';
+
+class PaymentView extends StatelessWidget {
+  const PaymentView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return GetBuilder<PaymentController>(
+      builder: (controller) => Scaffold(
+        backgroundColor: AppColors.scaffoldLight,
+        appBar: AppBar(
+          backgroundColor: AppColors.scaffoldLight,
+          surfaceTintColor: AppColors.scaffoldLight,
+          elevation: 0,
+          centerTitle: true,
+          leading: IconButton(
+            onPressed: Get.back,
+            icon: const Icon(
+              Icons.arrow_back_ios_new_rounded,
+              color: AppColors.deepNavy,
+              size: 19,
+            ),
+          ),
+          title: const Text(
+            'Payment',
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: AppColors.deepNavy,
+            ),
+          ),
+        ),
+        body: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 20),
+              children: [
+                _sectionTitle('Booking Summary'),
+                const SizedBox(height: 10),
+                BookingSummaryCard(
+                  bus: controller.bus,
+                  departureTotal: controller.formatAmount(controller.subtotal),
+                ),
+                const SizedBox(height: 14),
+                CouponCodeCard(
+                  controller: controller.couponController,
+                  appliedCoupon: controller.appliedCoupon,
+                  discountLabel: controller.formatAmount(
+                    controller.discountAmount,
+                  ),
+                  onApply: controller.applyCoupon,
+                ),
+                const SizedBox(height: 20),
+                _totalAmount(controller),
+                const SizedBox(height: 20),
+                _sectionTitle('Payment Method'),
+                const SizedBox(height: 12),
+                PaymentMethodsCard(
+                  selectedMethod: controller.selectedMethod,
+                  onSelect: controller.selectPaymentMethod,
+                ),
+              ],
+            ),
+          ),
+        ),
+        bottomNavigationBar: _payButton(controller.payNow),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(String title) => Text(
+    title,
+    style: const TextStyle(
+      fontSize: 18,
+      fontWeight: FontWeight.w700,
+      color: AppColors.deepNavy,
+    ),
+  );
+
+  Widget _totalAmount(PaymentController controller) => Row(
+    crossAxisAlignment: CrossAxisAlignment.center,
+    children: [
+      const Text(
+        'Total Amount',
+        style: TextStyle(
+          fontSize: 19,
+          fontWeight: FontWeight.w700,
+          color: AppColors.deepNavy,
+        ),
+      ),
+      const Spacer(),
+      if (controller.appliedCoupon != null) ...[
+        Text(
+          controller.formatAmount(controller.subtotal),
+          style: const TextStyle(
+            fontSize: 13,
+            color: AppColors.textMuted,
+            decoration: TextDecoration.lineThrough,
+          ),
+        ),
+        const SizedBox(width: 8),
+      ],
+      Text(
+        controller.formatAmount(controller.totalAmount),
+        style: const TextStyle(
+          fontSize: 21,
+          fontWeight: FontWeight.w800,
+          color: AppColors.orange,
+        ),
+      ),
+    ],
+  );
+
+  Widget _payButton(VoidCallback onPay) => Container(
+    padding: const EdgeInsets.fromLTRB(22, 8, 22, 14),
+    color: AppColors.scaffoldLight,
+    child: SafeArea(
+      top: false,
+      child: SizedBox(
+        width: double.infinity,
+        height: 54,
+        child: ElevatedButton(
+          onPressed: onPay,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.navy,
+            foregroundColor: AppColors.white,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(24),
+            ),
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                'Pay Now',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+              ),
+              SizedBox(width: 8),
+              Icon(Icons.arrow_forward_rounded, size: 19),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
