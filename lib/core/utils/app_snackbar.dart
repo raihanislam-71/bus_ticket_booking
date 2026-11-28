@@ -1,10 +1,12 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../constants/app_colors.dart';
+
 /// Centralized snackbar helpers with consistent colors.
 abstract final class AppSnackbar {
-  static const Color _successBg = Color(0xFF2E7D32); // mid green
-  static const Color _errorBg = Color(0xFFC62828);   // mid red
+  static const Color _successBg = AppColors.successGreen;
+  static const Color _errorBg = Color(0xFFC62828); // mid red
 
   static void success(String title, String message) {
     Get.snackbar(
@@ -28,6 +30,20 @@ abstract final class AppSnackbar {
       backgroundColor: _errorBg,
       colorText: Colors.white,
       icon: const Icon(Icons.error_outline, color: Colors.white),
+      margin: const EdgeInsets.all(14),
+      borderRadius: 12,
+      duration: const Duration(seconds: 3),
+    );
+  }
+
+  static void info(String title, String message) {
+    Get.snackbar(
+      title,
+      message,
+      snackPosition: SnackPosition.BOTTOM,
+      backgroundColor: AppColors.navy,
+      colorText: Colors.white,
+      icon: const Icon(Icons.info_outline, color: Colors.white),
       margin: const EdgeInsets.all(14),
       borderRadius: 12,
       duration: const Duration(seconds: 3),
