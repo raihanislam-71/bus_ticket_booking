@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'bindings.dart';
 import 'core/constants/app_theme.dart';
 import 'modules/forgot_password/views/forgot_password_view.dart';
+import 'modules/home/bindings/home_binding.dart';
+import 'modules/home/views/home_view.dart';
 import 'modules/login/views/login_view.dart';
 import 'modules/register/views/register_view.dart';
 import 'modules/reset_password/views/reset_password_view.dart';
@@ -56,6 +58,11 @@ class BusTicketApp extends StatelessWidget {
         GetPage(
           name: '/reset-password',
           page: () => const ResetPasswordView(),
+        ),
+        GetPage(
+          name: '/home',
+          page: () => const HomeView(),
+          binding: HomeBinding(),
         ),
       ],
     );
