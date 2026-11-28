@@ -1,0 +1,74 @@
+class BookedTicket {
+  const BookedTicket({
+    required this.bookingId,
+    required this.busName,
+    required this.route,
+    required this.departureTime,
+    required this.arrivalTime,
+    required this.seats,
+    required this.totalAmount,
+    required this.currency,
+    required this.paymentMethod,
+    required this.createdAt,
+  });
+
+  final String bookingId;
+  final String busName;
+  final String route;
+  final String departureTime;
+  final String arrivalTime;
+  final List<int> seats;
+  final int totalAmount;
+  final String currency;
+  final String paymentMethod;
+  final DateTime createdAt;
+
+  Map<String, Object> toJson() => {
+    'bookingId': bookingId,
+    'busName': busName,
+    'route': route,
+    'departureTime': departureTime,
+    'arrivalTime': arrivalTime,
+    'seats': seats,
+    'totalAmount': totalAmount,
+    'currency': currency,
+    'paymentMethod': paymentMethod,
+    'createdAt': createdAt.toIso8601String(),
+  };
+
+  factory BookedTicket.fromJson(Map<String, dynamic> json) {
+    final seats = json['seats'];
+    if (seats is! List || seats.any((seat) => seat is! int)) {
+      throw const FormatException('Ticket seats are invalid.');
+    }
+
+    return BookedTicket(
+      bookingId: _requiredString(json, 'bookingId'),
+      busName: _requiredString(json, 'busName'),
+      route: _requiredString(json, 'route'),
+      departureTime: _requiredString(json, 'departureTime'),
+      arrivalTime: _requiredString(json, 'arrivalTime'),
+      seats: List<int>.unmodifiable(seats.cast<int>()),
+      totalAmount: _requiredInt(json, 'totalAmount'),
+      currency: _requiredString(json, 'currency'),
+      paymentMethod: _requiredString(json, 'paymentMethod'),
+      createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+    );
+  }
+
+  static String _requiredString(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value is! String || value.isEmpty) {
+      throw FormatException('Ticket field "$key" is invalid.');
+    }
+    return value;
+  }
+
+  static int _requiredInt(Map<String, dynamic> json, String key) {
+    final value = json[key];
+    if (value is! int) {
+      throw FormatException('Ticket field "$key" is invalid.');
+    }
+    return value;
+  }
+}
