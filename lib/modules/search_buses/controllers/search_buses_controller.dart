@@ -1,16 +1,21 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/localization/app_translator.dart';
 import '../../../core/utils/app_navigation.dart';
+import '../../../core/utils/app_snackbar.dart';
 import '../../home/controllers/home_controller.dart';
 import '../../home/models/bus_model.dart';
 
-/// Controller managing trip type, route selection, travel date, and results.
+/// Controller managing trip type, route selection, travel dates, and results.
 class SearchBusesController extends GetxController {
   bool isRoundTrip = false;
-  String fromCity = 'Dhaka';
-  String toCity = 'Chittagong';
-  DateTime travelDate = DateTime(2025, 11, 29);
+  String fromCity = '';
+  String toCity = '';
+  DateTime? travelDate;
+  DateTime? returnDate;
+  bool hasSearched = false;
+  List<BusModel> matchingBuses = [];
 
   final List<String> cities = const [
     'Dhaka',
@@ -45,14 +50,50 @@ class SearchBusesController extends GetxController {
     'Nov',
     'Dec',
   ];
+  static const List<String> _bnWeekdays = [
+    'সোম',
+    'মঙ্গল',
+    'বুধ',
+    'বৃহঃ',
+    'শুক্র',
+    'শনি',
+    'রবি',
+  ];
+  static const List<String> _bnMonths = [
+    'জানু',
+    'ফেব্রু',
+    'মার্চ',
+    'এপ্রিল',
+    'মে',
+    'জুন',
+    'জুলাই',
+    'আগস্ট',
+    'সেপ্টে',
+    'অক্টো',
+    'নভে',
+    'ডিসে',
+  ];
 
-  String get formattedDate {
-    final dayName = _weekdays[travelDate.weekday - 1];
-    final monthName = _months[travelDate.month - 1];
-    return '$dayName, ${travelDate.day} $monthName ${travelDate.year}';
+  String get formattedDate =>
+      travelDate == null ? '' : _formatDate(travelDate!);
+
+  String get formattedReturnDate =>
+      returnDate == null ? '' : _formatDate(returnDate!);
+
+  String _formatDate(DateTime date) {
+    final weekdays = AppTranslator.isBangla ? _bnWeekdays : _weekdays;
+    final months = AppTranslator.isBangla ? _bnMonths : _months;
+    final dayName = weekdays[date.weekday - 1];
+    final monthName = months[date.month - 1];
+    return '$dayName, ${date.day} $monthName ${date.year}';
   }
 
-  List<BusModel> get matchingBuses {
+  void _clearResults() {
+    hasSearched = false;
+    matchingBuses = [];
+  }
+
+  List<BusModel> _computeMatchingBuses() {
     final homeBuses = Get.isRegistered<HomeController>()
         ? Get.find<HomeController>().allBuses
         : <BusModel>[];
@@ -71,40 +112,82 @@ class SearchBusesController extends GetxController {
   void setTripType(bool roundTrip) {
     if (isRoundTrip == roundTrip) return;
     isRoundTrip = roundTrip;
+    _clearResults();
     update();
   }
 
   void swapCities() {
+    if (fromCity.isEmpty && toCity.isEmpty) return;
     final temp = fromCity;
     fromCity = toCity;
     toCity = temp;
+    _clearResults();
     update();
   }
 
   void setFromCity(String city) {
     fromCity = city;
+    _clearResults();
     update();
   }
 
   void setToCity(String city) {
     toCity = city;
+    _clearResults();
     update();
   }
 
   Future<void> pickTravelDate(BuildContext context) async {
+    final DateTime initial = travelDate ?? DateTime.now();
     final picked = await showDatePicker(
       context: context,
-      initialDate: travelDate,
+      initialDate: initial,
       firstDate: DateTime(2024),
       lastDate: DateTime(2030),
     );
     if (picked != null) {
       travelDate = picked;
+      if (returnDate != null && returnDate!.isBefore(picked)) {
+        returnDate = picked.add(const Duration(days: 1));
+      }
+      _clearResults();
+      update();
+    }
+  }
+
+  Future<void> pickReturnDate(BuildContext context) async {
+    final DateTime minDate = travelDate ?? DateTime.now();
+    final DateTime initial =
+        (returnDate == null || returnDate!.isBefore(minDate))
+            ? minDate
+            : returnDate!;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: minDate,
+      lastDate: DateTime(2030),
+    );
+    if (picked != null) {
+      returnDate = picked;
+      _clearResults();
       update();
     }
   }
 
   void searchBuses() {
+    if (fromCity.isEmpty ||
+        toCity.isEmpty ||
+        travelDate == null ||
+        (isRoundTrip && returnDate == null)) {
+      AppSnackbar.error('error'.tr, 'fill_search_fields'.tr);
+      return;
+    }
+    if (fromCity == toCity) {
+      AppSnackbar.error('error'.tr, 'same_city_error'.tr);
+      return;
+    }
+    hasSearched = true;
+    matchingBuses = _computeMatchingBuses();
     update();
   }
 
@@ -114,6 +197,8 @@ class SearchBusesController extends GetxController {
     }
     if (index == 2) {
       Get.toNamed('/bookings');
+    } else if (index == 3) {
+      Get.toNamed('/profile');
     }
   }
 }

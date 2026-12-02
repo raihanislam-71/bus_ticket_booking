@@ -1,6 +1,9 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
+import '../../../core/localization/app_translator.dart';
 
 /// White card holding From, To, swap button, and Travel Date rows.
 class RouteSearchCard extends StatelessWidget {
@@ -13,6 +16,9 @@ class RouteSearchCard extends StatelessWidget {
     required this.onToTap,
     required this.onSwapTap,
     required this.onDateTap,
+    this.isRoundTrip = false,
+    this.returnDate,
+    this.onReturnDateTap,
   });
 
   final String fromCity;
@@ -22,21 +28,30 @@ class RouteSearchCard extends StatelessWidget {
   final VoidCallback onToTap;
   final VoidCallback onSwapTap;
   final VoidCallback onDateTap;
+  final bool isRoundTrip;
+  final String? returnDate;
+  final VoidCallback? onReturnDateTap;
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color dividerColor = AppTheme.borderColor(context);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.deepNavy.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: isDark ? Border.all(color: AppColors.borderDark) : null,
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.deepNavy.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       child: Stack(
         alignment: Alignment.centerRight,
@@ -45,24 +60,37 @@ class RouteSearchCard extends StatelessWidget {
             children: [
               _FieldRow(
                 icon: Icons.location_on_outlined,
-                label: 'From',
-                value: fromCity,
+                label: 'from'.tr,
+                value: AppTranslator.text(fromCity),
+                placeholder: 'select_city'.tr,
                 onTap: onFromTap,
               ),
-              const Divider(height: 1, color: Color(0xFFE9EFF7)),
+              Divider(height: 1, color: dividerColor),
               _FieldRow(
                 icon: Icons.location_on_outlined,
-                label: 'To',
-                value: toCity,
+                label: 'to'.tr,
+                value: AppTranslator.text(toCity),
+                placeholder: 'select_city'.tr,
                 onTap: onToTap,
               ),
-              const Divider(height: 1, color: Color(0xFFE9EFF7)),
+              Divider(height: 1, color: dividerColor),
               _FieldRow(
                 icon: Icons.calendar_today_outlined,
-                label: 'Travel Date',
+                label: isRoundTrip ? 'departure_date'.tr : 'travel_date'.tr,
                 value: formattedDate,
+                placeholder: 'select_date'.tr,
                 onTap: onDateTap,
               ),
+              if (isRoundTrip && returnDate != null && onReturnDateTap != null) ...[
+                Divider(height: 1, color: dividerColor),
+                _FieldRow(
+                  icon: Icons.event_available_outlined,
+                  label: 'return_date'.tr,
+                  value: returnDate!,
+                  placeholder: 'select_date'.tr,
+                  onTap: onReturnDateTap!,
+                ),
+              ],
             ],
           ),
           Positioned(
@@ -74,13 +102,15 @@ class RouteSearchCard extends StatelessWidget {
               child: Container(
                 width: 42,
                 height: 42,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEDF2FA),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? AppColors.scaffoldDark
+                      : const Color(0xFFEDF2FA),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.swap_vert_rounded,
-                  color: AppColors.deepNavy,
+                  color: AppTheme.iconColor(context),
                   size: 22,
                 ),
               ),
@@ -97,16 +127,19 @@ class _FieldRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    required this.placeholder,
     required this.onTap,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final String placeholder;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final bool isEmpty = value.trim().isEmpty;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -114,7 +147,7 @@ class _FieldRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12),
         child: Row(
           children: [
-            Icon(icon, color: AppColors.deepNavy, size: 22),
+            Icon(icon, color: AppTheme.iconColor(context), size: 22),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -122,19 +155,21 @@ class _FieldRow extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.textMuted,
+                      color: AppTheme.mutedColor(context),
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    value,
-                    style: const TextStyle(
+                    isEmpty ? placeholder : value,
+                    style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.deepNavy,
+                      fontWeight: isEmpty ? FontWeight.w500 : FontWeight.w700,
+                      color: isEmpty
+                          ? AppTheme.mutedColor(context)
+                          : AppTheme.titleColor(context),
                     ),
                   ),
                 ],
