@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../login/widgets/login_input_field.dart';
 import '../controllers/register_controller.dart';
@@ -14,7 +15,7 @@ class RegisterView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldLight,
+      backgroundColor: AppTheme.scaffoldBg(context),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final double width = constraints.maxWidth;
@@ -40,9 +41,9 @@ class RegisterView extends StatelessWidget {
               Positioned.fill(
                 top: topBannerHeight,
                 child: Container(
-                  decoration: const BoxDecoration(
-                    color: AppColors.scaffoldLight,
-                    borderRadius: BorderRadius.only(
+                  decoration: BoxDecoration(
+                    color: AppTheme.scaffoldBg(context),
+                    borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(28),
                       topRight: Radius.circular(28),
                     ),
@@ -74,7 +75,10 @@ class RegisterView extends StatelessWidget {
                             child: ConstrainedBox(
                               constraints: const BoxConstraints(maxWidth: 440),
                               child: GetBuilder<RegisterController>(
-                                builder: _buildForm,
+                                builder: (controller) => _buildForm(
+                                  context,
+                                  controller,
+                                ),
                               ),
                             ),
                           ),
@@ -91,31 +95,34 @@ class RegisterView extends StatelessWidget {
     );
   }
 
-  Widget _buildForm(RegisterController controller) {
+  Widget _buildForm(BuildContext context, RegisterController controller) {
+    final Color titleColor = AppTheme.titleColor(context);
+    final Color mutedColor = AppTheme.mutedColor(context);
+
     return Form(
       key: controller.formKey,
       child: Column(
         children: [
           Text(
-            'Create Account',
-            style: AppTextStyles.sectionTitle(fontSize: 32),
+            'create_account'.tr,
+            style: AppTextStyles.sectionTitle(fontSize: 32, color: titleColor),
           ),
           const SizedBox(height: 6),
           Text(
-            'Join Rai Bus for a better journey',
-            style: AppTextStyles.bodyMuted(fontSize: 14),
+            'register_subtitle'.tr,
+            style: AppTextStyles.bodyMuted(fontSize: 14, color: mutedColor),
           ),
           const SizedBox(height: 22),
           LoginInputField(
             controller: controller.fullNameController,
-            hintText: 'Full Name',
+            hintText: 'full_name'.tr,
             prefixIcon: Icons.person_outline,
             validator: (v) => controller.validateRequired(v, 'full name'),
           ),
           const SizedBox(height: 12),
           LoginInputField(
             controller: controller.phoneController,
-            hintText: 'Phone Number',
+            hintText: 'phone_number'.tr,
             prefixIcon: Icons.phone_outlined,
             keyboardType: TextInputType.phone,
             maxLength: 11,
@@ -124,7 +131,7 @@ class RegisterView extends StatelessWidget {
           const SizedBox(height: 12),
           LoginInputField(
             controller: controller.emailController,
-            hintText: 'Email Address',
+            hintText: 'email_address'.tr,
             prefixIcon: Icons.mail_outline,
             keyboardType: TextInputType.emailAddress,
             validator: controller.validateEmail,
@@ -132,7 +139,7 @@ class RegisterView extends StatelessWidget {
           const SizedBox(height: 12),
           LoginInputField(
             controller: controller.passwordController,
-            hintText: 'Password',
+            hintText: 'password'.tr,
             prefixIcon: Icons.lock_outline,
             obscureText: controller.obscurePassword,
             validator: controller.validatePassword,
@@ -142,60 +149,74 @@ class RegisterView extends StatelessWidget {
                 controller.obscurePassword
                     ? Icons.visibility_outlined
                     : Icons.visibility_off_outlined,
-                color: AppColors.deepNavy,
+                color: mutedColor,
                 size: 20,
               ),
             ),
           ),
           const SizedBox(height: 22),
-          _buildSignUpButton(controller),
+          _buildSignUpButton(context, controller),
           const SizedBox(height: 16),
-          Text('or login now', style: AppTextStyles.bodyMuted(fontSize: 13)),
+          Text(
+            'or_login_now'.tr,
+            style: AppTextStyles.bodyMuted(fontSize: 13, color: mutedColor),
+          ),
           const SizedBox(height: 14),
-          _buildLoginButton(),
+          _buildLoginButton(context),
         ],
       ),
     );
   }
 
-  Widget _buildSignUpButton(RegisterController controller) {
+  Widget _buildSignUpButton(
+    BuildContext context,
+    RegisterController controller,
+  ) {
+    final bool isDark = AppTheme.isDark(context);
     return SizedBox(
       width: double.infinity,
       height: 52,
       child: FilledButton(
         onPressed: controller.isLoading ? null : controller.submitRegister,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.deepNavy,
+          backgroundColor: isDark ? AppColors.blue : AppColors.deepNavy,
           foregroundColor: AppColors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
         ),
-        child: const Text(
-          'Sign Up',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        child: Text(
+          'sign_up'.tr,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
     );
   }
 
-  Widget _buildLoginButton() {
+  Widget _buildLoginButton(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
     return SizedBox(
       width: double.infinity,
       height: 52,
       child: OutlinedButton(
         onPressed: () => Get.back(),
         style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.white.withValues(alpha: 0.9),
-          foregroundColor: AppColors.deepNavy,
-          side: BorderSide(color: AppColors.blue.withValues(alpha: 0.35)),
+          backgroundColor: isDark
+              ? AppColors.cardDark
+              : AppColors.white.withValues(alpha: 0.9),
+          foregroundColor: AppTheme.titleColor(context),
+          side: BorderSide(
+            color: isDark
+                ? AppColors.borderDark
+                : AppColors.blue.withValues(alpha: 0.35),
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
         ),
-        child: const Text(
-          'Login',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        child: Text(
+          'login'.tr,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
       ),
     );

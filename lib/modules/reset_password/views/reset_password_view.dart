@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../login/widgets/login_input_field.dart';
 import '../controllers/reset_password_controller.dart';
@@ -14,7 +15,7 @@ class ResetPasswordView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldLight,
+      backgroundColor: AppTheme.scaffoldBg(context),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final double width = constraints.maxWidth;
@@ -47,6 +48,7 @@ class ResetPasswordView extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 440),
                       child: GetBuilder<ResetPasswordController>(
                         builder: (controller) => _buildBody(
+                          context: context,
                           controller: controller,
                           iconSize: iconSize,
                         ),
@@ -63,9 +65,13 @@ class ResetPasswordView extends StatelessWidget {
   }
 
   Widget _buildBody({
+    required BuildContext context,
     required ResetPasswordController controller,
     required double iconSize,
   }) {
+    final Color titleColor = AppTheme.titleColor(context);
+    final Color mutedColor = AppTheme.mutedColor(context);
+
     return Form(
       key: controller.formKey,
       child: Column(
@@ -73,23 +79,24 @@ class ResetPasswordView extends StatelessWidget {
           Image.asset(AppAssets.lockLogo, width: iconSize, fit: BoxFit.contain),
           const SizedBox(height: 18),
           Text(
-            'Create New Password',
-            style: AppTextStyles.sectionTitle(fontSize: 24),
+            'create_new_password'.tr,
+            style: AppTextStyles.sectionTitle(fontSize: 24, color: titleColor),
           ),
           const SizedBox(height: 10),
           Text(
-            'Set a strong password to keep\nyour account secure.',
+            'reset_subtitle'.tr,
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodyMuted(fontSize: 14),
+            style: AppTextStyles.bodyMuted(fontSize: 14, color: mutedColor),
           ),
           const SizedBox(height: 26),
           LoginInputField(
             controller: controller.newPasswordController,
-            hintText: 'New password',
+            hintText: 'new_password'.tr,
             prefixIcon: Icons.lock_outline,
             obscureText: controller.obscureNewPassword,
             validator: controller.validateNewPassword,
             suffixIcon: _visibilityButton(
+              context: context,
               obscure: controller.obscureNewPassword,
               onPressed: controller.toggleNewPasswordVisibility,
             ),
@@ -97,29 +104,30 @@ class ResetPasswordView extends StatelessWidget {
           const SizedBox(height: 14),
           LoginInputField(
             controller: controller.confirmPasswordController,
-            hintText: 'Confirm password',
+            hintText: 'confirm_password'.tr,
             prefixIcon: Icons.lock_outline,
             obscureText: controller.obscureConfirmPassword,
             validator: controller.validateConfirmPassword,
             suffixIcon: _visibilityButton(
+              context: context,
               obscure: controller.obscureConfirmPassword,
               onPressed: controller.toggleConfirmPasswordVisibility,
             ),
           ),
           const SizedBox(height: 12),
           Text(
-            'Use at least 8 characters, including a number.',
+            'password_hint'.tr,
             textAlign: TextAlign.center,
-            style: AppTextStyles.bodyMuted(fontSize: 12),
+            style: AppTextStyles.bodyMuted(fontSize: 12, color: mutedColor),
           ),
           const SizedBox(height: 22),
-          _buildResetButton(controller),
+          _buildResetButton(context, controller),
           const SizedBox(height: 14),
           TextButton(
             onPressed: () => Get.offAllNamed('/login'),
-            child: const Text(
-              'Back to Login',
-              style: TextStyle(
+            child: Text(
+              'back_to_login'.tr,
+              style: const TextStyle(
                 color: AppColors.orange,
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -132,6 +140,7 @@ class ResetPasswordView extends StatelessWidget {
   }
 
   Widget _visibilityButton({
+    required BuildContext context,
     required bool obscure,
     required VoidCallback onPressed,
   }) {
@@ -139,28 +148,32 @@ class ResetPasswordView extends StatelessWidget {
       onPressed: onPressed,
       icon: Icon(
         obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-        color: AppColors.deepNavy,
+        color: AppTheme.mutedColor(context),
         size: 20,
       ),
     );
   }
 
-  Widget _buildResetButton(ResetPasswordController controller) {
+  Widget _buildResetButton(
+    BuildContext context,
+    ResetPasswordController controller,
+  ) {
+    final bool isDark = AppTheme.isDark(context);
     return SizedBox(
       width: double.infinity,
       height: 52,
       child: FilledButton(
         onPressed: controller.isLoading ? null : controller.submitResetPassword,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.deepNavy,
+          backgroundColor: isDark ? AppColors.blue : AppColors.deepNavy,
           foregroundColor: AppColors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
         ),
-        child: const Text(
-          'Reset Password',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        child: Text(
+          'reset_password'.tr,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
     );

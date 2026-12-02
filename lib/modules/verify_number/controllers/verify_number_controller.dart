@@ -15,6 +15,7 @@ class VerifyNumberController extends GetxController {
   Timer? _countdownTimer;
   int remainingSeconds = 30;
   bool isLoading = false;
+  String source = 'forgot_password';
 
   @override
   void onInit() {
@@ -23,6 +24,7 @@ class VerifyNumberController extends GetxController {
     if (Get.arguments is Map) {
       final args = Get.arguments as Map;
       argPhone = args['phone']?.toString().trim() ?? '';
+      source = args['source']?.toString().trim() ?? 'forgot_password';
     } else if (Get.arguments is String) {
       argPhone = (Get.arguments as String).trim();
     }
@@ -82,7 +84,10 @@ class VerifyNumberController extends GetxController {
 
   void submitVerify() {
     if (otpCode.length < config.otpLength) {
-      AppSnackbar.error('Incomplete Code', 'Please enter all ${config.otpLength} digits');
+      AppSnackbar.error(
+        'incomplete_code'.tr,
+        'enter_all_digits'.trParams({'count': '${config.otpLength}'}),
+      );
       return;
     }
 
@@ -93,6 +98,15 @@ class VerifyNumberController extends GetxController {
     clearOtp();
     isLoading = false;
     update();
+
+    if (source == 'register') {
+      Get.offAllNamed('/login');
+      AppSnackbar.success(
+        'account_verified'.tr,
+        'account_verified_msg'.tr,
+      );
+      return;
+    }
 
     Get.toNamed('/reset-password');
   }

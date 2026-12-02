@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../controllers/verify_number_controller.dart';
 import '../widgets/otp_digit_box.dart';
@@ -14,7 +15,7 @@ class VerifyNumberView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldLight,
+      backgroundColor: AppTheme.scaffoldBg(context),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final double width = constraints.maxWidth;
@@ -47,6 +48,7 @@ class VerifyNumberView extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 440),
                       child: GetBuilder<VerifyNumberController>(
                         builder: (controller) => _buildBody(
+                          context: context,
                           controller: controller,
                           iconSize: iconSize,
                         ),
@@ -63,27 +65,31 @@ class VerifyNumberView extends StatelessWidget {
   }
 
   Widget _buildBody({
+    required BuildContext context,
     required VerifyNumberController controller,
     required double iconSize,
   }) {
+    final Color titleColor = AppTheme.titleColor(context);
+    final Color mutedColor = AppTheme.mutedColor(context);
+
     return Column(
       children: [
         Image.asset(AppAssets.lockLogo, width: iconSize, fit: BoxFit.contain),
         const SizedBox(height: 18),
         Text(
-          'Verify Your Number',
-          style: AppTextStyles.sectionTitle(fontSize: 24),
+          'verify_number'.tr,
+          style: AppTextStyles.sectionTitle(fontSize: 24, color: titleColor),
         ),
         const SizedBox(height: 10),
         Text(
-          'We have sent a 4-digit verification code to',
+          'verify_subtitle'.tr,
           textAlign: TextAlign.center,
-          style: AppTextStyles.bodyMuted(fontSize: 14),
+          style: AppTextStyles.bodyMuted(fontSize: 14, color: mutedColor),
         ),
         const SizedBox(height: 6),
         Text(
           controller.config.phoneNumber,
-          style: AppTextStyles.sectionTitle(fontSize: 16),
+          style: AppTextStyles.sectionTitle(fontSize: 16, color: titleColor),
         ),
         const SizedBox(height: 28),
         Row(
@@ -101,34 +107,34 @@ class VerifyNumberView extends StatelessWidget {
         ),
         const SizedBox(height: 26),
         Text(
-          'Resend code in ${controller.formattedTimer}',
-          style: AppTextStyles.bodyMuted(fontSize: 14),
+          '${'resend_code_in'.tr} ${controller.formattedTimer}',
+          style: AppTextStyles.bodyMuted(fontSize: 14, color: mutedColor),
         ),
         const SizedBox(height: 6),
         TextButton(
           onPressed: controller.remainingSeconds == 0 ? controller.resendCode : null,
           child: Text(
-            'Resend Code',
+            'resend_code'.tr,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w700,
               color: controller.remainingSeconds == 0
-                  ? AppColors.deepNavy
-                  : AppColors.textMuted,
+                  ? titleColor
+                  : mutedColor,
             ),
           ),
         ),
         const SizedBox(height: 18),
-        _buildVerifyButton(controller),
+        _buildVerifyButton(context, controller),
         const SizedBox(height: 14),
         TextButton(
           onPressed: () {
             controller.clearOtp();
             Get.back();
           },
-          child: const Text(
-            'Change Phone Number',
-            style: TextStyle(
+          child: Text(
+            'change_phone_number'.tr,
+            style: const TextStyle(
               color: AppColors.orange,
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -139,22 +145,26 @@ class VerifyNumberView extends StatelessWidget {
     );
   }
 
-  Widget _buildVerifyButton(VerifyNumberController controller) {
+  Widget _buildVerifyButton(
+    BuildContext context,
+    VerifyNumberController controller,
+  ) {
+    final bool isDark = AppTheme.isDark(context);
     return SizedBox(
       width: double.infinity,
       height: 52,
       child: FilledButton(
         onPressed: controller.isLoading ? null : controller.submitVerify,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.deepNavy,
+          backgroundColor: isDark ? AppColors.blue : AppColors.deepNavy,
           foregroundColor: AppColors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
         ),
-        child: const Text(
-          'Verify',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        child: Text(
+          'verify'.tr,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
     );

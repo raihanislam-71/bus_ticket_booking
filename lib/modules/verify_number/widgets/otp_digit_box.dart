@@ -2,9 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 
-/// Single rounded OTP digit input box with orange focus border.
-class OtpDigitBox extends StatelessWidget {
+/// Single rounded OTP digit input box with adaptive dark/light surface.
+class OtpDigitBox extends StatefulWidget {
   const OtpDigitBox({
     required this.controller,
     required this.focusNode,
@@ -17,52 +18,93 @@ class OtpDigitBox extends StatelessWidget {
   final ValueChanged<String> onChanged;
 
   @override
+  State<OtpDigitBox> createState() => _OtpDigitBoxState();
+}
+
+class _OtpDigitBoxState extends State<OtpDigitBox> {
+  bool _hasFocus = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasFocus = widget.focusNode.hasFocus;
+    widget.focusNode.addListener(_onFocusChange);
+  }
+
+  @override
+  void didUpdateWidget(covariant OtpDigitBox oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode != widget.focusNode) {
+      oldWidget.focusNode.removeListener(_onFocusChange);
+      _hasFocus = widget.focusNode.hasFocus;
+      widget.focusNode.addListener(_onFocusChange);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.focusNode.removeListener(_onFocusChange);
+    super.dispose();
+  }
+
+  void _onFocusChange() {
+    if (mounted && _hasFocus != widget.focusNode.hasFocus) {
+      setState(() => _hasFocus = widget.focusNode.hasFocus);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Container(
+    final bool isDark = AppTheme.isDark(context);
+    final Color borderColor = _hasFocus
+        ? AppColors.orange
+        : (isDark
+            ? AppColors.borderDark
+            : AppColors.blue.withValues(alpha: 0.25));
+
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 150),
       width: 58,
       height: 62,
+      alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(14),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        border: Border.all(
+          color: borderColor,
+          width: _hasFocus ? 1.8 : 1.2,
+        ),
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.navy.withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
       ),
       child: TextField(
-        controller: controller,
-        focusNode: focusNode,
+        controller: widget.controller,
+        focusNode: widget.focusNode,
         textAlign: TextAlign.center,
         keyboardType: TextInputType.number,
         maxLength: 1,
-        onChanged: onChanged,
+        onChanged: widget.onChanged,
         inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 22,
           fontWeight: FontWeight.w800,
-          color: AppColors.deepNavy,
+          color: AppTheme.titleColor(context),
         ),
         cursorColor: AppColors.orange,
-        decoration: InputDecoration(
+        decoration: const InputDecoration(
           counterText: '',
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           contentPadding: EdgeInsets.zero,
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide(
-              color: AppColors.blue.withValues(alpha: 0.2),
-              width: 1.2,
-            ),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: const BorderSide(
-              color: AppColors.orange,
-              width: 1.8,
-            ),
-          ),
+          isDense: true,
         ),
       ),
     );

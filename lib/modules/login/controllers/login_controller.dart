@@ -59,7 +59,7 @@ class LoginController extends GetxController {
     update();
 
     Get.offAllNamed('/home');
-    AppSnackbar.success('Welcome!', 'Login successful.');
+    AppSnackbar.success('welcome_title'.tr, 'login_success'.tr);
   }
 
   @override

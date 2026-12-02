@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/services/app_settings_service.dart';
 import '../../../core/utils/app_validators.dart';
 import '../models/register_request_model.dart';
 
@@ -66,10 +67,20 @@ class RegisterController extends GetxController {
     );
     debugPrint('Register payload: ${request.toJson()}');
 
+    if (Get.isRegistered<AppSettingsService>()) {
+      Get.find<AppSettingsService>().saveUserProfile(
+        name: request.fullName,
+        phone: request.phoneNumber,
+      );
+    }
+
     clearFields();
     isLoading = false;
     update();
-    Get.toNamed('/verify-number', arguments: {'phone': request.phoneNumber});
+    Get.toNamed(
+      '/verify-number',
+      arguments: {'phone': request.phoneNumber, 'source': 'register'},
+    );
   }
 
   @override

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../controllers/login_controller.dart';
 import '../widgets/login_input_field.dart';
@@ -14,7 +15,7 @@ class LoginView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.scaffoldLight,
+      backgroundColor: AppTheme.scaffoldBg(context),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final double width = constraints.maxWidth;
@@ -47,6 +48,7 @@ class LoginView extends StatelessWidget {
                       constraints: const BoxConstraints(maxWidth: 440),
                       child: GetBuilder<LoginController>(
                         builder: (controller) => _buildBody(
+                          context: context,
                           controller: controller,
                           logoWidth: logoWidth,
                         ),
@@ -63,9 +65,14 @@ class LoginView extends StatelessWidget {
   }
 
   Widget _buildBody({
+    required BuildContext context,
     required LoginController controller,
     required double logoWidth,
   }) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color titleColor = AppTheme.titleColor(context);
+    final Color mutedColor = AppTheme.mutedColor(context);
+
     return Form(
       key: controller.formKey,
       child: Column(
@@ -75,21 +82,30 @@ class LoginView extends StatelessWidget {
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Rai ', style: AppTextStyles.sectionTitle(fontSize: 34)),
+              Text(
+                'Rai ',
+                style: AppTextStyles.sectionTitle(
+                  fontSize: 34,
+                  color: titleColor,
+                ),
+              ),
               Text('Bus', style: AppTextStyles.brandTitleAccent(fontSize: 34)),
             ],
           ),
           const SizedBox(height: 16),
-          Text('Welcome Back!', style: AppTextStyles.sectionTitle(fontSize: 22)),
+          Text(
+            'welcome_back'.tr,
+            style: AppTextStyles.sectionTitle(fontSize: 22, color: titleColor),
+          ),
           const SizedBox(height: 6),
           Text(
-            'Login to book your next journey',
-            style: AppTextStyles.bodyMuted(fontSize: 14),
+            'login_subtitle'.tr,
+            style: AppTextStyles.bodyMuted(fontSize: 14, color: mutedColor),
           ),
           const SizedBox(height: 28),
           LoginInputField(
             controller: controller.phoneController,
-            hintText: 'Phone Number',
+            hintText: 'phone_number'.tr,
             prefixIcon: Icons.phone_outlined,
             keyboardType: TextInputType.phone,
             maxLength: 11,
@@ -98,7 +114,7 @@ class LoginView extends StatelessWidget {
           const SizedBox(height: 14),
           LoginInputField(
             controller: controller.passwordController,
-            hintText: 'Password',
+            hintText: 'password'.tr,
             prefixIcon: Icons.lock_outline,
             obscureText: controller.obscurePassword,
             validator: controller.validatePassword,
@@ -108,7 +124,7 @@ class LoginView extends StatelessWidget {
                 controller.obscurePassword
                     ? Icons.visibility_outlined
                     : Icons.visibility_off_outlined,
-                color: AppColors.deepNavy,
+                color: mutedColor,
                 size: 20,
               ),
             ),
@@ -117,10 +133,10 @@ class LoginView extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: TextButton(
               onPressed: () => Get.toNamed('/forgot-password'),
-              child: const Text(
-                'Forgot Password?',
+              child: Text(
+                'forgot_password'.tr,
                 style: TextStyle(
-                  color: AppColors.deepNavy,
+                  color: isDark ? AppColors.paleBlue : AppColors.deepNavy,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),
@@ -128,54 +144,65 @@ class LoginView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          _buildLoginButton(controller),
+          _buildLoginButton(context, controller),
           const SizedBox(height: 18),
-          Text('or continue with', style: AppTextStyles.bodyMuted(fontSize: 13)),
+          Text(
+            'or_continue_with'.tr,
+            style: AppTextStyles.bodyMuted(fontSize: 13, color: mutedColor),
+          ),
           const SizedBox(height: 18),
-          _buildCreateAccountButton(),
+          _buildCreateAccountButton(context),
         ],
       ),
     );
   }
 
-  Widget _buildLoginButton(LoginController controller) {
+  Widget _buildLoginButton(BuildContext context, LoginController controller) {
+    final bool isDark = AppTheme.isDark(context);
     return SizedBox(
       width: double.infinity,
       height: 52,
       child: FilledButton(
         onPressed: controller.isLoading ? null : controller.submitLogin,
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.deepNavy,
+          backgroundColor: isDark ? AppColors.blue : AppColors.deepNavy,
           foregroundColor: AppColors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
         ),
-        child: const Text(
-          'Login',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        child: Text(
+          'login'.tr,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
         ),
       ),
     );
   }
 
-  Widget _buildCreateAccountButton() {
+  Widget _buildCreateAccountButton(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
     return SizedBox(
       width: double.infinity,
       height: 52,
       child: OutlinedButton(
         onPressed: () => Get.toNamed('/register'),
         style: OutlinedButton.styleFrom(
-          backgroundColor: AppColors.white.withValues(alpha: 0.9),
-          foregroundColor: AppColors.deepNavy,
-          side: BorderSide(color: AppColors.blue.withValues(alpha: 0.35)),
+          backgroundColor: isDark
+              ? AppColors.cardDark
+              : AppColors.white.withValues(alpha: 0.9),
+          foregroundColor: AppTheme.titleColor(context),
+          side: BorderSide(
+            color: isDark
+                ? AppColors.borderDark
+                : AppColors.blue.withValues(alpha: 0.35),
+          ),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
         ),
-        child: const Text(
-          'Create an account',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+        child: Text(
+          'create_an_account'.tr,
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
         ),
       ),
     );

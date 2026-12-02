@@ -68,7 +68,7 @@ class ResetPasswordController extends GetxController {
     update();
 
     Get.offAllNamed('/login');
-    AppSnackbar.success('Password Reset', 'Your password has been reset successfully. Please login.');
+    AppSnackbar.success('password_reset_title'.tr, 'password_reset_msg'.tr);
   }
 
   @override
