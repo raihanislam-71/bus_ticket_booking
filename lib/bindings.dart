@@ -1,19 +1,33 @@
 import 'package:get/get.dart';
 
+import 'core/services/app_settings_service.dart';
 import 'core/services/booking_storage_service.dart';
+import 'core/services/notification_service.dart';
 import 'core/services/ticket_document_service.dart';
 import 'modules/forgot_password/controllers/forgot_password_controller.dart';
 import 'modules/login/controllers/login_controller.dart';
+import 'modules/profile/controllers/profile_controller.dart';
 import 'modules/register/controllers/register_controller.dart';
 import 'modules/reset_password/controllers/reset_password_controller.dart';
 import 'modules/splash/controllers/splash_controller.dart';
+import 'modules/verify_number/controllers/verify_number_controller.dart';
 
 /// Global initial bindings registered when the app starts.
 class AppBindings extends Bindings {
   @override
   void dependencies() {
-    Get.lazyPut<BookingStorageService>(BookingStorageService.new, fenix: true);
+    _registerServices();
+    _registerGlobalControllers();
+  }
+
+  void _registerServices() {
+    Get.put<NotificationService>(NotificationService(), permanent: true);
+    Get.put<BookingStorageService>(BookingStorageService(), permanent: true);
+    Get.lazyPut<AppSettingsService>(AppSettingsService.new, fenix: true);
     Get.lazyPut<TicketDocumentService>(TicketDocumentService.new, fenix: true);
+  }
+
+  void _registerGlobalControllers() {
     Get.put<SplashController>(SplashController(), permanent: true);
     Get.put<LoginController>(LoginController(), permanent: true);
     Get.put<RegisterController>(RegisterController(), permanent: true);
@@ -25,5 +39,10 @@ class AppBindings extends Bindings {
       ResetPasswordController(),
       permanent: true,
     );
+    Get.lazyPut<VerifyNumberController>(
+      VerifyNumberController.new,
+      fenix: true,
+    );
+    Get.lazyPut<ProfileController>(ProfileController.new, fenix: true);
   }
 }

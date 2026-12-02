@@ -31,19 +31,19 @@ abstract final class AppTextStyles {
     );
   }
 
-  static TextStyle sectionTitle({required double fontSize}) {
+  static TextStyle sectionTitle({required double fontSize, Color? color}) {
     return TextStyle(
       fontSize: fontSize,
       fontWeight: FontWeight.w800,
-      color: AppColors.deepNavy,
+      color: color ?? AppColors.deepNavy,
     );
   }
 
-  static TextStyle bodyMuted({required double fontSize}) {
+  static TextStyle bodyMuted({required double fontSize, Color? color}) {
     return TextStyle(
       fontSize: fontSize,
       fontWeight: FontWeight.w500,
-      color: AppColors.textMuted,
+      color: color ?? AppColors.textMuted,
     );
   }
 }
