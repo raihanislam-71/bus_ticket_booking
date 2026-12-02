@@ -1,6 +1,9 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
+import '../../../core/localization/app_translator.dart';
 import '../../home/models/bus_model.dart';
 
 class BookingSummaryCard extends StatelessWidget {
@@ -15,18 +18,23 @@ class BookingSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color titleColor = AppTheme.titleColor(context);
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.deepNavy.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 6),
-          ),
-        ],
+        border: isDark ? Border.all(color: AppColors.borderDark) : null,
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.deepNavy.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
       ),
       child: Row(
         children: [
@@ -46,40 +54,40 @@ class BookingSummaryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  bus.name,
+                  AppTranslator.text(bus.name),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.deepNavy,
+                    color: titleColor,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  bus.route,
+                  AppTranslator.text(bus.route),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.deepNavy,
+                    color: titleColor,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Departs ${bus.departs}',
-                  style: const TextStyle(
+                  '${'departs'.tr} ${bus.departs}',
+                  style: TextStyle(
                     fontSize: 12,
-                    color: AppColors.textMuted,
+                    color: AppTheme.mutedColor(context),
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
                   departureTotal,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.deepNavy,
+                    color: titleColor,
                   ),
                 ),
               ],

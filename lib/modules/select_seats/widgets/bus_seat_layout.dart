@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../models/seat_model.dart';
 import 'steering_wheel_painter.dart';
 
@@ -41,10 +42,10 @@ class BusSeatLayout extends StatelessWidget {
               _mirror(isLeft: false),
               Container(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                decoration: _bodyDeco(),
+                decoration: _bodyDeco(context),
                 child: Column(
                   children: [
-                    _cockpit(),
+                    _cockpit(context),
                     const SizedBox(height: 10),
                     Expanded(
                       child: Column(
@@ -123,18 +124,26 @@ class BusSeatLayout extends StatelessWidget {
     );
   }
 
-  BoxDecoration _bodyDeco() => BoxDecoration(
-    color: AppColors.white,
-    borderRadius: BorderRadius.circular(34),
-    border: Border.all(color: const Color(0xFFD6E0EF), width: 2),
-    boxShadow: [
-      BoxShadow(
-        color: AppColors.deepNavy.withValues(alpha: 0.05),
-        blurRadius: 16,
-        offset: const Offset(0, 6),
+  BoxDecoration _bodyDeco(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    return BoxDecoration(
+      color: AppTheme.cardBg(context),
+      borderRadius: BorderRadius.circular(34),
+      border: Border.all(
+        color: isDark ? AppColors.borderDark : const Color(0xFFD6E0EF),
+        width: 2,
       ),
-    ],
-  );
+      boxShadow: isDark
+          ? null
+          : [
+              BoxShadow(
+                color: AppColors.deepNavy.withValues(alpha: 0.05),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+    );
+  }
 
   Widget _mirror({required bool isLeft}) => Positioned(
     top: 32,
@@ -153,42 +162,45 @@ class BusSeatLayout extends StatelessWidget {
     ),
   );
 
-  Widget _cockpit() => Container(
-    height: 50,
-    padding: const EdgeInsets.symmetric(horizontal: 14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFEAF1FC),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const SizedBox(width: 36),
-        Container(
-          width: 38,
-          height: 8,
-          decoration: BoxDecoration(
-            color: const Color(0xFFB7CAE6),
-            borderRadius: BorderRadius.circular(4),
-          ),
-        ),
-        Container(
-          width: 38,
-          height: 38,
-          decoration: BoxDecoration(
-            color: AppColors.navy,
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: const Center(
-            child: CustomPaint(
-              size: Size(22, 22),
-              painter: SteeringWheelPainter(),
+  Widget _cockpit(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    return Container(
+      height: 50,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.scaffoldDark : const Color(0xFFEAF1FC),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          const SizedBox(width: 36),
+          Container(
+            width: 38,
+            height: 8,
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.borderDark : const Color(0xFFB7CAE6),
+              borderRadius: BorderRadius.circular(4),
             ),
           ),
-        ),
-      ],
-    ),
-  );
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.blue : AppColors.navy,
+              borderRadius: BorderRadius.circular(11),
+            ),
+            child: const Center(
+              child: CustomPaint(
+                size: Size(22, 22),
+                painter: SteeringWheelPainter(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _tailLights() => Row(
     mainAxisAlignment: MainAxisAlignment.spaceBetween,

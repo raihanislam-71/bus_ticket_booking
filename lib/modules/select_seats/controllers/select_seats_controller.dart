@@ -90,8 +90,9 @@ class SelectSeatsController extends GetxController {
       .map((s) => s.number)
       .toList();
 
-  String get selectedSeatsLabel =>
-      selectedSeatNumbers.isEmpty ? 'null' : selectedSeatNumbers.join(', ');
+  String get selectedSeatsLabel => selectedSeatNumbers.isEmpty
+      ? 'none_selected'.tr
+      : selectedSeatNumbers.join(', ');
 
   int get totalPrice => selectedSeatNumbers.length * bus.price;
 
@@ -103,7 +104,7 @@ class SelectSeatsController extends GetxController {
     if (i == -1) return;
     final s = seats[i];
     if (s.status == SeatStatus.booked) {
-      AppSnackbar.error('Seat $seatNumber', 'Already booked.');
+      AppSnackbar.error('${'seat_label'.tr} $seatNumber', 'already_booked'.tr);
       return;
     }
     final next = s.status == SeatStatus.selected
@@ -115,7 +116,7 @@ class SelectSeatsController extends GetxController {
 
   void proceedToPassengerDetails() {
     if (selectedSeatNumbers.isEmpty) {
-      AppSnackbar.error('No Seat', 'Select at least one seat.');
+      AppSnackbar.error('no_seat_title'.tr, 'select_one_seat'.tr);
       return;
     }
     Get.toNamed(

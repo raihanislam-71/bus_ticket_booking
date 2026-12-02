@@ -1,7 +1,9 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/constants/app_theme.dart';
 import '../models/bus_model.dart';
 import 'bus_card.dart';
 
@@ -22,6 +24,7 @@ class BusSectionList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -30,23 +33,28 @@ class BusSectionList extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(title, style: AppTextStyles.sectionTitle(fontSize: 20)),
+              Text(
+                title,
+                style: AppTextStyles.sectionTitle(fontSize: 20).copyWith(
+                  color: isDark ? AppColors.textLight : AppColors.deepNavy,
+                ),
+              ),
               InkWell(
                 onTap: onSeeAllTap,
                 borderRadius: BorderRadius.circular(8),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'See All',
-                      style: TextStyle(
+                      'see_all'.tr,
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: AppColors.blue,
                       ),
                     ),
-                    SizedBox(width: 4),
-                    Icon(
+                    const SizedBox(width: 4),
+                    const Icon(
                       Icons.arrow_forward_rounded,
                       size: 16,
                       color: AppColors.blue,
@@ -62,8 +70,11 @@ class BusSectionList extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Text(
-              'No buses found.',
-              style: AppTextStyles.bodyMuted(fontSize: 14),
+              'no_buses_found'.tr,
+              style: AppTextStyles.bodyMuted(
+                fontSize: 14,
+                color: AppTheme.mutedColor(context),
+              ),
             ),
           )
         else

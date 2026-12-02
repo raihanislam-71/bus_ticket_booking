@@ -1,6 +1,9 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
+import '../../../core/localization/app_translator.dart';
 import '../models/bus_model.dart';
 
 class BusCard extends StatelessWidget {
@@ -17,6 +20,9 @@ class BusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color cardColor = isDark ? AppColors.cardDark : AppColors.white;
+
     return SizedBox(
       width: width,
       child: InkWell(
@@ -25,11 +31,11 @@ class BusCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: cardColor,
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.deepNavy.withValues(alpha: 0.06),
+                color: AppColors.deepNavy.withValues(alpha: isDark ? 0.2 : 0.06),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -53,32 +59,32 @@ class BusCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      bus.name,
+                      AppTranslator.text(bus.name),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.deepNavy,
+                        color: AppTheme.titleColor(context),
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      bus.route,
+                      AppTranslator.text(bus.route),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.deepNavy,
+                        color: AppTheme.titleColor(context),
                       ),
                     ),
                     const SizedBox(height: 8),
-                    _buildScheduleRow(),
+                    _buildScheduleRow(context),
                     const SizedBox(height: 8),
-                    _buildRatingRow(),
+                    _buildRatingRow(context),
                     const SizedBox(height: 6),
-                    _buildPriceRow(),
+                    _buildPriceRow(context),
                   ],
                 ),
               ),
@@ -89,17 +95,23 @@ class BusCard extends StatelessWidget {
     );
   }
 
-  Widget _buildScheduleRow() => Row(
+  Widget _buildScheduleRow(BuildContext context) => Row(
     children: [
-      Expanded(child: _scheduleItem('Departs', bus.departs)),
-      _verticalDivider(),
-      Expanded(child: _scheduleItem('Arrives', bus.arrives)),
-      _verticalDivider(),
-      Expanded(child: _scheduleItem('Distance', bus.distance)),
+      Expanded(child: _scheduleItem(context, 'departs'.tr, bus.departs)),
+      _verticalDivider(context),
+      Expanded(child: _scheduleItem(context, 'arrives'.tr, bus.arrives)),
+      _verticalDivider(context),
+      Expanded(
+        child: _scheduleItem(
+          context,
+          'distance'.tr,
+          AppTranslator.text(bus.distance),
+        ),
+      ),
     ],
   );
 
-  Widget _scheduleItem(String label, String value) {
+  Widget _scheduleItem(BuildContext context, String label, String value) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -107,10 +119,10 @@ class BusCard extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w500,
-            color: AppColors.textMuted,
+            color: AppTheme.mutedColor(context),
           ),
         ),
         const SizedBox(height: 2),
@@ -120,10 +132,10 @@ class BusCard extends StatelessWidget {
           child: Text(
             value,
             maxLines: 1,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w700,
-              color: AppColors.deepNavy,
+              color: AppTheme.titleColor(context),
             ),
           ),
         ),
@@ -131,36 +143,36 @@ class BusCard extends StatelessWidget {
     );
   }
 
-  Widget _verticalDivider() => Container(
+  Widget _verticalDivider(BuildContext context) => Container(
     width: 1,
     height: 24,
     margin: const EdgeInsets.symmetric(horizontal: 6),
-    color: const Color(0xFFE3EAF4),
+    color: AppTheme.borderColor(context),
   );
 
-  Widget _buildRatingRow() {
+  Widget _buildRatingRow(BuildContext context) {
     return Row(
       children: [
         const Icon(Icons.star_rounded, color: AppColors.orange, size: 17),
         const SizedBox(width: 4),
         Text(
           '${bus.rating}',
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.deepNavy,
+            color: AppTheme.titleColor(context),
           ),
         ),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            bus.reviewsLabel,
+            AppTranslator.text(bus.reviewsLabel),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: AppColors.textMuted,
+              color: AppTheme.mutedColor(context),
             ),
           ),
         ),
@@ -168,26 +180,26 @@ class BusCard extends StatelessWidget {
     );
   }
 
-  Widget _buildPriceRow() {
+  Widget _buildPriceRow(BuildContext context) {
     final oldPrice = bus.formattedOldPrice;
     return Row(
       children: [
         Text(
           bus.formattedPrice,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 19,
             fontWeight: FontWeight.w800,
-            color: AppColors.deepNavy,
+            color: AppTheme.titleColor(context),
           ),
         ),
         if (oldPrice != null) ...[
           const SizedBox(width: 8),
           Text(
             oldPrice,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
-              color: AppColors.textMuted,
+              color: AppTheme.mutedColor(context),
               decoration: TextDecoration.lineThrough,
             ),
           ),
