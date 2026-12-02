@@ -1,6 +1,9 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
+import '../../../core/localization/app_translator.dart';
 import '../../../core/models/booked_ticket.dart';
 
 class BookedTicketCard extends StatelessWidget {
@@ -8,18 +11,31 @@ class BookedTicketCard extends StatelessWidget {
     super.key,
     required this.ticket,
     required this.onTap,
+    this.onLongPress,
   });
 
   final BookedTicket ticket;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color titleColor = AppTheme.titleColor(context);
+    final Color mutedColor = AppTheme.mutedColor(context);
+    final Color accentColor = AppTheme.iconColor(context);
+
     return Material(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(18),
+      color: AppTheme.cardBg(context),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: isDark
+            ? const BorderSide(color: AppColors.borderDark)
+            : BorderSide.none,
+      ),
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(18),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -28,9 +44,9 @@ class BookedTicketCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.confirmation_number_outlined,
-                    color: AppColors.navy,
+                    color: accentColor,
                     size: 20,
                   ),
                   const SizedBox(width: 8),
@@ -39,34 +55,34 @@ class BookedTicketCard extends StatelessWidget {
                       ticket.bookingId,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: AppColors.deepNavy,
+                        color: titleColor,
                       ),
                     ),
                   ),
-                  const Icon(
+                  Icon(
                     Icons.chevron_right_rounded,
-                    color: AppColors.textMuted,
+                    color: mutedColor,
                   ),
                 ],
               ),
               const SizedBox(height: 12),
               Text(
-                ticket.busName,
-                style: const TextStyle(
+                AppTranslator.text(ticket.busName),
+                style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: AppColors.deepNavy,
+                  color: titleColor,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
-                ticket.route,
-                style: const TextStyle(
+                AppTranslator.text(ticket.route),
+                style: TextStyle(
                   fontSize: 14,
-                  color: AppColors.textMuted,
+                  color: mutedColor,
                 ),
               ),
               const SizedBox(height: 12),
@@ -74,30 +90,30 @@ class BookedTicketCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'Seats: ${ticket.seats.join(', ')}',
-                      style: const TextStyle(
+                      '${'seats_label'.tr}: ${ticket.seats.join(', ')}',
+                      style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.deepNavy,
+                        color: titleColor,
                       ),
                     ),
                   ),
                   Text(
                     '${ticket.currency} ${_groupDigits(ticket.totalAmount)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.navy,
+                      color: accentColor,
                     ),
                   ),
                 ],
               ),
               const SizedBox(height: 6),
               Text(
-                'Departure: ${ticket.departureTime}',
-                style: const TextStyle(
+                '${'departure_label'.tr}: ${ticket.departureTime}',
+                style: TextStyle(
                   fontSize: 12,
-                  color: AppColors.textMuted,
+                  color: mutedColor,
                 ),
               ),
             ],

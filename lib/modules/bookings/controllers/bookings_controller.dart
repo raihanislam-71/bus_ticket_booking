@@ -13,6 +13,7 @@ class BookingsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    Get.find<BookingStorageService>().clearNewBooking();
     loadTickets();
   }
 
@@ -21,16 +22,25 @@ class BookingsController extends GetxController {
     loadError = null;
     update();
     try {
+      final storage = Get.find<BookingStorageService>();
+      await storage.clearNewBooking();
       tickets
         ..clear()
-        ..addAll(await Get.find<BookingStorageService>().getTickets());
+        ..addAll(await storage.getTickets());
     } on Exception catch (error) {
       loadError = error.toString();
-      AppSnackbar.error('Could not load bookings', loadError!);
+      AppSnackbar.error('could_not_load_bookings'.tr, loadError!);
     } finally {
       isLoading = false;
       update();
     }
+  }
+
+  Future<void> deleteTicket(BookedTicket ticket) async {
+    await Get.find<BookingStorageService>().deleteTicket(ticket.bookingId);
+    tickets.removeWhere((item) => item.bookingId == ticket.bookingId);
+    update();
+    AppSnackbar.success('success'.tr, 'booking_deleted'.tr);
   }
 
   void openTicket(BookedTicket ticket) {
@@ -42,6 +52,8 @@ class BookingsController extends GetxController {
       AppNavigation.backToHome();
     } else if (index == 1) {
       Get.toNamed('/search-buses');
+    } else if (index == 3) {
+      Get.toNamed('/profile');
     }
   }
 }
