@@ -1,6 +1,8 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 
 class CouponCodeCard extends StatelessWidget {
   const CouponCodeCard({
@@ -18,29 +20,38 @@ class CouponCodeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color mutedColor = AppTheme.mutedColor(context);
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.deepNavy.withValues(alpha: 0.06),
-            blurRadius: 14,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        border: isDark ? Border.all(color: AppColors.borderDark) : null,
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.deepNavy.withValues(alpha: 0.06),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.confirmation_number_outlined, color: AppColors.orange),
-              SizedBox(width: 8),
+              const Icon(
+                Icons.confirmation_number_outlined,
+                color: AppColors.orange,
+              ),
+              const SizedBox(width: 8),
               Text(
-                'Coupon Code',
-                style: TextStyle(fontSize: 14, color: AppColors.textMuted),
+                'coupon_code'.tr,
+                style: TextStyle(fontSize: 14, color: mutedColor),
               ),
             ],
           ),
@@ -51,11 +62,12 @@ class CouponCodeCard extends StatelessWidget {
                 child: TextField(
                   controller: controller,
                   textCapitalization: TextCapitalization.characters,
+                  style: TextStyle(color: AppTheme.titleColor(context)),
                   decoration: InputDecoration(
-                    hintText: 'Enter code',
-                    hintStyle: const TextStyle(color: AppColors.textMuted),
+                    hintText: 'enter_code'.tr,
+                    hintStyle: TextStyle(color: mutedColor),
                     filled: true,
-                    fillColor: AppColors.scaffoldLight,
+                    fillColor: AppTheme.scaffoldBg(context),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 10,
@@ -73,14 +85,14 @@ class CouponCodeCard extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: onApply,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.navy,
+                    backgroundColor: isDark ? AppColors.blue : AppColors.navy,
                     foregroundColor: AppColors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(22),
                     ),
                   ),
-                  child: const Text('Apply'),
+                  child: Text('apply'.tr),
                 ),
               ),
             ],
@@ -88,7 +100,7 @@ class CouponCodeCard extends StatelessWidget {
           if (appliedCoupon != null) ...[
             const SizedBox(height: 8),
             Text(
-              '$appliedCoupon applied · You saved $discountLabel',
+              '$appliedCoupon ${'applied_saved'.tr} $discountLabel',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,

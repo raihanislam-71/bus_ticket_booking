@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../controllers/payment_controller.dart';
 import '../widgets/booking_summary_card.dart';
 import '../widgets/coupon_code_card.dart';
@@ -14,26 +15,26 @@ class PaymentView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<PaymentController>(
       builder: (controller) => Scaffold(
-        backgroundColor: AppColors.scaffoldLight,
+        backgroundColor: AppTheme.scaffoldBg(context),
         appBar: AppBar(
-          backgroundColor: AppColors.scaffoldLight,
-          surfaceTintColor: AppColors.scaffoldLight,
+          backgroundColor: AppTheme.scaffoldBg(context),
+          surfaceTintColor: AppTheme.scaffoldBg(context),
           elevation: 0,
           centerTitle: true,
           leading: IconButton(
             onPressed: Get.back,
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: AppColors.deepNavy,
+              color: AppTheme.titleColor(context),
               size: 19,
             ),
           ),
-          title: const Text(
-            'Payment',
+          title: Text(
+            'payment'.tr,
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
-              color: AppColors.deepNavy,
+              color: AppTheme.titleColor(context),
             ),
           ),
         ),
@@ -44,7 +45,7 @@ class PaymentView extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(22, 8, 22, 20),
               children: [
-                _sectionTitle('Booking Summary'),
+                _sectionTitle(context, 'booking_summary'.tr),
                 const SizedBox(height: 10),
                 BookingSummaryCard(
                   bus: controller.bus,
@@ -60,9 +61,9 @@ class PaymentView extends StatelessWidget {
                   onApply: controller.applyCoupon,
                 ),
                 const SizedBox(height: 20),
-                _totalAmount(controller),
+                _totalAmount(context, controller),
                 const SizedBox(height: 20),
-                _sectionTitle('Payment Method'),
+                _sectionTitle(context, 'payment_method'.tr),
                 const SizedBox(height: 12),
                 PaymentMethodsCard(
                   selectedMethod: controller.selectedMethod,
@@ -72,85 +73,92 @@ class PaymentView extends StatelessWidget {
             ),
           ),
         ),
-        bottomNavigationBar: _payButton(controller.payNow),
+        bottomNavigationBar: _payButton(context, controller.payNow),
       ),
     );
   }
 
-  Widget _sectionTitle(String title) => Text(
+  Widget _sectionTitle(BuildContext context, String title) => Text(
     title,
-    style: const TextStyle(
+    style: TextStyle(
       fontSize: 18,
       fontWeight: FontWeight.w700,
-      color: AppColors.deepNavy,
+      color: AppTheme.titleColor(context),
     ),
   );
 
-  Widget _totalAmount(PaymentController controller) => Row(
-    crossAxisAlignment: CrossAxisAlignment.center,
-    children: [
-      const Text(
-        'Total Amount',
-        style: TextStyle(
-          fontSize: 19,
-          fontWeight: FontWeight.w700,
-          color: AppColors.deepNavy,
-        ),
-      ),
-      const Spacer(),
-      if (controller.appliedCoupon != null) ...[
-        Text(
-          controller.formatAmount(controller.subtotal),
-          style: const TextStyle(
-            fontSize: 13,
-            color: AppColors.textMuted,
-            decoration: TextDecoration.lineThrough,
-          ),
-        ),
-        const SizedBox(width: 8),
-      ],
-      Text(
-        controller.formatAmount(controller.totalAmount),
-        style: const TextStyle(
-          fontSize: 21,
-          fontWeight: FontWeight.w800,
-          color: AppColors.orange,
-        ),
-      ),
-    ],
-  );
-
-  Widget _payButton(VoidCallback onPay) => Container(
-    padding: const EdgeInsets.fromLTRB(22, 8, 22, 14),
-    color: AppColors.scaffoldLight,
-    child: SafeArea(
-      top: false,
-      child: SizedBox(
-        width: double.infinity,
-        height: 54,
-        child: ElevatedButton(
-          onPressed: onPay,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.navy,
-            foregroundColor: AppColors.white,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
+  Widget _totalAmount(BuildContext context, PaymentController controller) =>
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Text(
+            'total_amount'.tr,
+            style: TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+              color: AppTheme.titleColor(context),
             ),
           ),
-          child: const Row(
+          const Spacer(),
+          if (controller.appliedCoupon != null) ...[
+            Text(
+              controller.formatAmount(controller.subtotal),
+              style: TextStyle(
+                fontSize: 13,
+                color: AppTheme.mutedColor(context),
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
+            const SizedBox(width: 8),
+          ],
+          Text(
+            controller.formatAmount(controller.totalAmount),
+            style: const TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: AppColors.orange,
+            ),
+          ),
+        ],
+      );
+
+  Widget _payButton(BuildContext context, VoidCallback onPay) {
+    final bool isDark = AppTheme.isDark(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 8, 22, 14),
+      color: AppTheme.scaffoldBg(context),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          width: double.infinity,
+          height: 54,
+          child: ElevatedButton(
+            onPressed: onPay,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isDark ? AppColors.blue : AppColors.navy,
+              foregroundColor: AppColors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+          child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
-                'Pay Now',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                'pay_now'.tr,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              SizedBox(width: 8),
-              Icon(Icons.arrow_forward_rounded, size: 19),
+              const SizedBox(width: 8),
+              const Icon(Icons.arrow_forward_rounded, size: 19),
             ],
           ),
         ),
       ),
-    ),
-  );
+      ),
+    );
+  }
 }

@@ -53,15 +53,15 @@ class PaymentController extends GetxController {
     appliedCoupon = null;
     if (code != demoCouponCode) {
       update();
-      AppSnackbar.error('Invalid coupon', 'Enter a valid coupon code.');
+      AppSnackbar.error('invalid_coupon'.tr, 'enter_valid_coupon'.tr);
       return;
     }
 
     appliedCoupon = code;
     update();
     AppSnackbar.success(
-      'Coupon applied',
-      'You saved ${formatAmount(discountAmount)}.',
+      'coupon_applied'.tr,
+      '${'you_saved'.tr} ${formatAmount(discountAmount)}.',
     );
   }
 
@@ -86,7 +86,7 @@ class PaymentController extends GetxController {
     try {
       await Get.find<BookingStorageService>().saveTicket(booking);
     } on Exception catch (error) {
-      AppSnackbar.error('Ticket was not saved', error.toString());
+      AppSnackbar.error('ticket_not_saved'.tr, error.toString());
       return;
     }
 
