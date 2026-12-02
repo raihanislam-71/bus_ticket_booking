@@ -1,7 +1,7 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../controllers/e_ticket_controller.dart';
 import '../widgets/ticket_action_buttons.dart';
 import '../widgets/ticket_qr_code.dart';
@@ -12,28 +12,31 @@ class ETicketView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color titleColor = AppTheme.titleColor(context);
+    final Color subtitleColor = AppTheme.mutedColor(context);
+
     return GetBuilder<ETicketController>(
       builder: (controller) => Scaffold(
-        backgroundColor: AppColors.scaffoldLight,
+        backgroundColor: AppTheme.scaffoldBg(context),
         appBar: AppBar(
-          backgroundColor: AppColors.scaffoldLight,
-          surfaceTintColor: AppColors.scaffoldLight,
+          backgroundColor: AppTheme.scaffoldBg(context),
+          surfaceTintColor: AppTheme.scaffoldBg(context),
           elevation: 0,
           centerTitle: true,
           leading: IconButton(
             onPressed: controller.goHome,
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: AppColors.deepNavy,
+              color: titleColor,
               size: 19,
             ),
           ),
-          title: const Text(
-            'E-Ticket',
+          title: Text(
+            'e_ticket'.tr,
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
-              color: AppColors.deepNavy,
+              color: titleColor,
             ),
           ),
         ),
@@ -48,59 +51,60 @@ class ETicketView extends StatelessWidget {
                   const SizedBox(height: 8),
                   const SuccessIconAnimation(),
                   const SizedBox(height: 12),
-                  const Text(
-                    'Booking Confirmed!',
+                  Text(
+                    'booking_confirmed'.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 23,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.deepNavy,
+                      color: titleColor,
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'Your demo booking is ready.',
+                  Text(
+                    'demo_booking_ready'.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 16,
                       height: 1.4,
-                      color: AppColors.navy,
+                      color: subtitleColor,
                     ),
                   ),
                   const SizedBox(height: 22),
                   TicketQrCode(bookingId: controller.bookingId),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Booking ID',
+                  Text(
+                    'booking_id'.tr,
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.deepNavy,
+                      color: titleColor,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     controller.bookingId,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 15, color: AppColors.navy),
+                    style: TextStyle(fontSize: 15, color: subtitleColor),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Seats: ${controller.selectedSeatsLabel}',
-                    style: const TextStyle(
+                    '${'seats_label'.tr}: ${controller.selectedSeatsLabel}',
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.deepNavy,
+                      color: titleColor,
                     ),
+                  ),
+                  const SizedBox(height: 28),
+                  TicketActionButtons(
+                    onDownload: controller.downloadTicket,
+                    onShare: controller.shareTicket,
                   ),
                 ],
               ),
             ),
           ),
-        ),
-        bottomNavigationBar: TicketActionButtons(
-          onDownload: controller.downloadTicket,
-          onShare: controller.shareTicket,
         ),
       ),
     );

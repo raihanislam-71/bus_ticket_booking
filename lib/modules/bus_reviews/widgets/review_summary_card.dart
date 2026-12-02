@@ -1,31 +1,38 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 
 class ReviewSummaryCard extends StatelessWidget {
   const ReviewSummaryCard({
     super.key,
     required this.rating,
     required this.reviewCount,
+    required this.ratingPercentages,
   });
 
   final double rating;
   final String reviewCount;
+  final Map<int, int> ratingPercentages;
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(22),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.navy.withValues(alpha: 0.06),
-            blurRadius: 16,
-            offset: const Offset(0, 5),
-          ),
-        ],
+        border: isDark ? Border.all(color: AppColors.borderDark) : null,
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.navy.withValues(alpha: 0.06),
+                  blurRadius: 16,
+                  offset: const Offset(0, 5),
+                ),
+              ],
       ),
       child: Row(
         children: [
@@ -35,31 +42,36 @@ class ReviewSummaryCard extends StatelessWidget {
               children: [
                 Text(
                   rating.toStringAsFixed(1),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 44,
                     height: 1,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.deepNavy,
+                    color: AppTheme.titleColor(context),
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Row(
+                Row(
                   mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.star_rounded, color: AppColors.orange, size: 17),
-                    Icon(Icons.star_rounded, color: AppColors.orange, size: 17),
-                    Icon(Icons.star_rounded, color: AppColors.orange, size: 17),
-                    Icon(Icons.star_rounded, color: AppColors.orange, size: 17),
-                    Icon(Icons.star_rounded, color: AppColors.orange, size: 17),
-                  ],
+                  children: List.generate(5, (index) {
+                    final star = index + 1;
+                    final IconData icon;
+                    if (rating >= star) {
+                      icon = Icons.star_rounded;
+                    } else if (rating >= star - 0.5) {
+                      icon = Icons.star_half_rounded;
+                    } else {
+                      icon = Icons.star_outline_rounded;
+                    }
+                    return Icon(icon, color: AppColors.orange, size: 17);
+                  }),
                 ),
                 const SizedBox(height: 7),
                 Text(
                   reviewCount,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
-                    color: AppColors.textMuted,
+                    color: AppTheme.mutedColor(context),
                   ),
                 ),
               ],
@@ -69,17 +81,17 @@ class ReviewSummaryCard extends StatelessWidget {
             width: 1,
             height: 104,
             margin: const EdgeInsets.symmetric(horizontal: 14),
-            color: const Color(0xFFDCE5F2),
+            color: AppTheme.borderColor(context),
           ),
           Expanded(
             flex: 6,
             child: Column(
               children: [
-                _RatingBar(rating: 5, percentage: 87),
-                _RatingBar(rating: 4, percentage: 10),
-                _RatingBar(rating: 3, percentage: 1),
-                _RatingBar(rating: 2, percentage: 1),
-                _RatingBar(rating: 1, percentage: 1),
+                for (var star = 5; star >= 1; star--)
+                  _RatingBar(
+                    rating: star,
+                    percentage: ratingPercentages[star] ?? 0,
+                  ),
               ],
             ),
           ),
@@ -105,10 +117,10 @@ class _RatingBar extends StatelessWidget {
             width: 12,
             child: Text(
               '$rating',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
-                color: AppColors.deepNavy,
+                color: AppTheme.titleColor(context),
               ),
             ),
           ),
@@ -117,11 +129,18 @@ class _RatingBar extends StatelessWidget {
           Expanded(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: percentage / 100,
-                minHeight: 5,
-                backgroundColor: const Color(0xFFE9EFF8),
-                valueColor: const AlwaysStoppedAnimation(AppColors.orange),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween<double>(begin: 0, end: percentage / 100),
+                duration: const Duration(milliseconds: 650),
+                curve: Curves.easeOutCubic,
+                builder: (_, animatedValue, _) => LinearProgressIndicator(
+                  value: animatedValue,
+                  minHeight: 5,
+                  backgroundColor: AppTheme.isDark(context)
+                      ? AppColors.borderDark
+                      : const Color(0xFFE9EFF8),
+                  valueColor: const AlwaysStoppedAnimation(AppColors.orange),
+                ),
               ),
             ),
           ),
@@ -131,7 +150,10 @@ class _RatingBar extends StatelessWidget {
             child: Text(
               '$percentage%',
               textAlign: TextAlign.end,
-              style: const TextStyle(fontSize: 10, color: AppColors.textMuted),
+              style: TextStyle(
+                fontSize: 10,
+                color: AppTheme.mutedColor(context),
+              ),
             ),
           ),
         ],

@@ -1,6 +1,8 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../controllers/bus_reviews_controller.dart';
 
 class ReviewSortChips extends StatelessWidget {
@@ -15,14 +17,26 @@ class ReviewSortChips extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      child: Row(children: ReviewSort.values.map(_chip).toList()),
+      child: Row(
+        children: ReviewSort.values
+            .map((sort) => _chip(context, sort, isDark))
+            .toList(),
+      ),
     );
   }
 
-  Widget _chip(ReviewSort sort) {
+  Widget _chip(BuildContext context, ReviewSort sort, bool isDark) {
     final selected = sort == selectedSort;
+    final Color bg = selected
+        ? (isDark ? AppColors.navy : const Color(0xFFEAF2FE))
+        : AppTheme.cardBg(context);
+    final Color border = selected
+        ? (isDark ? AppColors.paleBlue : AppColors.navy.withValues(alpha: 0.35))
+        : AppTheme.borderColor(context);
+
     return Padding(
       padding: const EdgeInsets.only(right: 8),
       child: InkWell(
@@ -31,12 +45,8 @@ class ReviewSortChips extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? const Color(0xFFEAF2FE) : AppColors.white,
-            border: Border.all(
-              color: selected
-                  ? AppColors.navy.withValues(alpha: 0.35)
-                  : const Color(0xFFD8E3F2),
-            ),
+            color: bg,
+            border: Border.all(color: border),
             borderRadius: BorderRadius.circular(22),
           ),
           child: Text(
@@ -44,7 +54,7 @@ class ReviewSortChips extends StatelessWidget {
             style: TextStyle(
               fontSize: 12,
               fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-              color: AppColors.deepNavy,
+              color: AppTheme.titleColor(context),
             ),
           ),
         ),
@@ -54,9 +64,9 @@ class ReviewSortChips extends StatelessWidget {
 
   String _label(ReviewSort sort) {
     return switch (sort) {
-      ReviewSort.mostRecent => 'Most Recent',
-      ReviewSort.highestRating => 'Highest Rating',
-      ReviewSort.lowestRating => 'Lowest Rating',
+      ReviewSort.mostRecent => 'most_recent'.tr,
+      ReviewSort.highestRating => 'highest_rated'.tr,
+      ReviewSort.lowestRating => 'lowest_rated'.tr,
     };
   }
 }

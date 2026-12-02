@@ -38,12 +38,12 @@ class ETicketController extends GetxController {
         dialogTitle: 'Save E-Ticket',
       );
       if (savedPath == null) {
-        AppSnackbar.info('Download cancelled', 'The ticket was not saved.');
+        AppSnackbar.info('download_cancelled'.tr, 'ticket_not_saved_msg'.tr);
         return;
       }
-      AppSnackbar.success('Ticket downloaded', 'Your PDF ticket is ready.');
+      AppSnackbar.success('ticket_downloaded'.tr, 'pdf_ticket_ready'.tr);
     } on Exception catch (error) {
-      AppSnackbar.error('Download failed', error.toString());
+      AppSnackbar.error('download_failed'.tr, error.toString());
     }
   }
 
@@ -59,10 +59,10 @@ class ETicketController extends GetxController {
         ),
       );
       if (result.status == ShareResultStatus.unavailable) {
-        AppSnackbar.error('Share unavailable', 'No sharing app is available.');
+        AppSnackbar.error('share_unavailable'.tr, 'no_sharing_app'.tr);
       }
     } on Exception catch (error) {
-      AppSnackbar.error('Share failed', error.toString());
+      AppSnackbar.error('share_failed'.tr, error.toString());
     }
   }
 
