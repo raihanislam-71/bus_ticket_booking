@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
+import '../../../core/localization/app_translator.dart';
 
 /// Horizontal scrollable category filter pills with navy active state.
 class CategoryFilterBar extends StatelessWidget {
@@ -27,6 +29,7 @@ class CategoryFilterBar extends StatelessWidget {
         itemBuilder: (context, index) {
           final label = categories[index];
           final isSelected = label == selectedCategory;
+          final bool isDark = AppTheme.isDark(context);
 
           return InkWell(
             onTap: () => onSelect(label),
@@ -35,15 +38,22 @@ class CategoryFilterBar extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected ? AppColors.navy : const Color(0xFFEDF2FA),
+                color: isSelected
+                    ? (isDark ? AppColors.blue : AppColors.navy)
+                    : (isDark ? AppColors.cardDark : const Color(0xFFEDF2FA)),
                 borderRadius: BorderRadius.circular(18),
+                border: isDark && !isSelected
+                    ? Border.all(color: AppColors.borderDark)
+                    : null,
               ),
               child: Text(
-                label,
+                AppTranslator.text(label),
                 style: TextStyle(
                   fontSize: 13.5,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? AppColors.white : AppColors.deepNavy,
+                  color: isSelected
+                      ? AppColors.white
+                      : AppTheme.titleColor(context),
                 ),
               ),
             ),

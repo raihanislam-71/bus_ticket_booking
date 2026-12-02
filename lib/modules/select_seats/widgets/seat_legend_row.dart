@@ -1,6 +1,7 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 
 /// Legend row showing Available, Selected, and Booked seat color indicators.
 class SeatLegendRow extends StatelessWidget {
@@ -8,12 +9,12 @@ class SeatLegendRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        _LegendItem(color: Color(0xFFDEE8F7), label: 'Available'),
-        _LegendItem(color: Color(0xFFFFD8B0), label: 'Pending'),
-        _LegendItem(color: Color(0xFF9BE3A3), label: 'Booked'),
+        _LegendItem(color: const Color(0xFFDEE8F7), label: 'available'.tr),
+        _LegendItem(color: const Color(0xFFFFD8B0), label: 'pending'.tr),
+        _LegendItem(color: const Color(0xFF9BE3A3), label: 'booked'.tr),
       ],
     );
   }
@@ -38,10 +39,10 @@ class _LegendItem extends StatelessWidget {
         const SizedBox(width: 8),
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w500,
-            color: AppColors.textMuted,
+            color: AppTheme.mutedColor(context),
           ),
         ),
       ],

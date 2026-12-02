@@ -1,6 +1,8 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 
 /// Toggle pill row switching between One Way and Round Trip.
 class TripTypeToggle extends StatelessWidget {
@@ -19,7 +21,7 @@ class TripTypeToggle extends StatelessWidget {
       children: [
         Expanded(
           child: _TripPill(
-            label: 'One Way',
+            label: 'one_way'.tr,
             isSelected: !isRoundTrip,
             onTap: () => onChanged(false),
           ),
@@ -27,7 +29,7 @@ class TripTypeToggle extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: _TripPill(
-            label: 'Round Trip',
+            label: 'round_trip'.tr,
             isSelected: isRoundTrip,
             onTap: () => onChanged(true),
           ),
@@ -50,6 +52,9 @@ class _TripPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color activeBg = isDark ? AppColors.blue : AppColors.navy;
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(24),
@@ -57,10 +62,12 @@ class _TripPill extends StatelessWidget {
         height: 44,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.navy : AppColors.white,
+          color: isSelected ? activeBg : AppTheme.cardBg(context),
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
-            color: isSelected ? AppColors.navy : const Color(0xFFDCE4F0),
+            color: isSelected
+                ? activeBg
+                : (isDark ? AppColors.borderDark : const Color(0xFFDCE4F0)),
           ),
         ),
         child: Text(
@@ -68,7 +75,7 @@ class _TripPill extends StatelessWidget {
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: isSelected ? AppColors.white : AppColors.deepNavy,
+            color: isSelected ? AppColors.white : AppTheme.titleColor(context),
           ),
         ),
       ),

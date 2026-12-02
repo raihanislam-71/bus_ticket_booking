@@ -1,7 +1,7 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../home/widgets/bus_card.dart';
 import '../controllers/available_buses_controller.dart';
@@ -15,26 +15,26 @@ class AvailableBusesView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<AvailableBusesController>(
       builder: (controller) => Scaffold(
-        backgroundColor: AppColors.scaffoldLight,
+        backgroundColor: AppTheme.scaffoldBg(context),
         appBar: AppBar(
-          backgroundColor: AppColors.white,
-          surfaceTintColor: AppColors.white,
+          backgroundColor: AppTheme.cardBg(context),
+          surfaceTintColor: AppTheme.cardBg(context),
           elevation: 0.5,
           centerTitle: true,
           leading: IconButton(
             onPressed: Get.back,
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: AppColors.deepNavy,
+              color: AppTheme.titleColor(context),
               size: 20,
             ),
           ),
-          title: const Text(
-            'Available Buses',
+          title: Text(
+            'available_buses'.tr,
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
-              color: AppColors.deepNavy,
+              color: AppTheme.titleColor(context),
             ),
           ),
         ),
@@ -51,7 +51,7 @@ class AvailableBusesView extends StatelessWidget {
                   onSelect: controller.selectCategory,
                 ),
                 const SizedBox(height: 16),
-                Expanded(child: _buildBusList(controller)),
+                Expanded(child: _buildBusList(context, controller)),
               ],
             ),
           ),
@@ -60,13 +60,19 @@ class AvailableBusesView extends StatelessWidget {
     );
   }
 
-  Widget _buildBusList(AvailableBusesController controller) {
+  Widget _buildBusList(
+    BuildContext context,
+    AvailableBusesController controller,
+  ) {
     final buses = controller.filteredBuses;
     if (buses.isEmpty) {
       return Center(
         child: Text(
-          'No buses available.',
-          style: AppTextStyles.bodyMuted(fontSize: 14),
+          'no_buses_available'.tr,
+          style: AppTextStyles.bodyMuted(
+            fontSize: 14,
+            color: AppTheme.mutedColor(context),
+          ),
         ),
       );
     }
