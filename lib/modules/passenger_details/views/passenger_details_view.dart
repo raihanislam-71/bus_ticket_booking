@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../controllers/passenger_details_controller.dart';
 import '../widgets/passenger_details_card.dart';
 
@@ -12,26 +13,26 @@ class PassengerDetailsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<PassengerDetailsController>(
       builder: (controller) => Scaffold(
-        backgroundColor: AppColors.scaffoldLight,
+        backgroundColor: AppTheme.scaffoldBg(context),
         appBar: AppBar(
-          backgroundColor: AppColors.scaffoldLight,
-          surfaceTintColor: AppColors.scaffoldLight,
+          backgroundColor: AppTheme.scaffoldBg(context),
+          surfaceTintColor: AppTheme.scaffoldBg(context),
           elevation: 0,
           centerTitle: true,
           leading: IconButton(
             onPressed: Get.back,
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: AppColors.deepNavy,
+              color: AppTheme.titleColor(context),
               size: 19,
             ),
           ),
-          title: const Text(
-            'Passenger Details',
+          title: Text(
+            'passenger_details'.tr,
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
-              color: AppColors.deepNavy,
+              color: AppTheme.titleColor(context),
             ),
           ),
         ),
@@ -43,6 +44,7 @@ class PassengerDetailsView extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(22, 8, 22, 16),
               children: [
                 _seatSummary(
+                  context,
                   controller.passengers.length,
                   controller.selectedSeatsLabel,
                 ),
@@ -63,85 +65,98 @@ class PassengerDetailsView extends StatelessWidget {
             ),
           ),
         ),
-        bottomNavigationBar: _bottomBar(controller.proceedToPayment),
+        bottomNavigationBar: _bottomBar(context, controller.proceedToPayment),
       ),
     );
   }
 
-  Widget _seatSummary(int passengerCount, String seats) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-    decoration: BoxDecoration(
-      color: const Color(0xFFEEF2FF),
-      borderRadius: BorderRadius.circular(22),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.deepNavy.withValues(alpha: 0.05),
-          blurRadius: 12,
-          offset: const Offset(0, 4),
-        ),
-      ],
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          'Total Passengers: $passengerCount',
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppColors.deepNavy,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Selected Seats: $seats',
-          style: const TextStyle(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: AppColors.deepNavy,
-          ),
-        ),
-      ],
-    ),
-  );
-
-  Widget _bottomBar(VoidCallback onProceed) => Container(
-    padding: const EdgeInsets.fromLTRB(22, 8, 22, 14),
-    color: AppColors.scaffoldLight,
-    child: SafeArea(
-      top: false,
+  Widget _seatSummary(BuildContext context, int passengerCount, String seats) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color titleColor = AppTheme.titleColor(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.cardDark : const Color(0xFFEEF2FF),
+        borderRadius: BorderRadius.circular(22),
+        border: isDark ? Border.all(color: AppColors.borderDark) : null,
+        boxShadow: isDark
+            ? null
+            : [
+                BoxShadow(
+                  color: AppColors.deepNavy.withValues(alpha: 0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+      ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            width: double.infinity,
-            height: 54,
-            child: ElevatedButton(
-              onPressed: onProceed,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.navy,
-                foregroundColor: AppColors.white,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(24),
-                ),
-              ),
-              child: const Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    'Proceed to Payment',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                  ),
-                  SizedBox(width: 8),
-                  Icon(Icons.arrow_forward_rounded, size: 19),
-                ],
-              ),
+          Text(
+            '${'total_passengers'.tr}: $passengerCount',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: titleColor,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '${'selected_seats'.tr}: $seats',
+            style: TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w600,
+              color: titleColor,
             ),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
+
+  Widget _bottomBar(BuildContext context, VoidCallback onProceed) {
+    final bool isDark = AppTheme.isDark(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(22, 8, 22, 14),
+      color: AppTheme.scaffoldBg(context),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: ElevatedButton(
+                onPressed: onProceed,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: isDark ? AppColors.blue : AppColors.navy,
+                  foregroundColor: AppColors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'proceed_to_payment'.tr,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.arrow_forward_rounded, size: 19),
+                  ],
+                ),
+            ),
+          ),
+        ],
+      ),
+      ),
+    );
+  }
 }

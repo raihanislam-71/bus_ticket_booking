@@ -42,13 +42,16 @@ class PassengerDetailsController extends GetxController {
       final passenger = passengers[index];
       if (passenger.nameController.text.trim().isEmpty) {
         AppSnackbar.error(
-          'Passenger ${index + 1}',
-          'Please enter the passenger name.',
+          '${'passenger'.tr} ${index + 1}',
+          'enter_passenger_name'.tr,
         );
         return;
       }
       if (passenger.gender == null) {
-        AppSnackbar.error('Passenger ${index + 1}', 'Please select a gender.');
+        AppSnackbar.error(
+          '${'passenger'.tr} ${index + 1}',
+          'select_gender'.tr,
+        );
         return;
       }
     }

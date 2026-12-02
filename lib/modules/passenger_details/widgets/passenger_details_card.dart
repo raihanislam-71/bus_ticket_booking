@@ -1,6 +1,8 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../models/passenger_model.dart';
 
 class PassengerDetailsCard extends StatelessWidget {
@@ -17,70 +19,82 @@ class PassengerDetailsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color titleColor = AppTheme.titleColor(context);
+    final Color mutedColor = AppTheme.mutedColor(context);
+    final Color borderColor =
+        isDark ? AppColors.borderDark : const Color(0xFFD8E4FF);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Passenger $passengerNumber',
-          style: const TextStyle(
+          '${'passenger'.tr} $passengerNumber',
+          style: TextStyle(
             fontSize: 17,
             fontWeight: FontWeight.w700,
-            color: AppColors.deepNavy,
+            color: titleColor,
           ),
         ),
         const SizedBox(height: 8),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: AppTheme.cardBg(context),
             borderRadius: BorderRadius.circular(20),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.deepNavy.withValues(alpha: 0.06),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            border: isDark ? Border.all(color: AppColors.borderDark) : null,
+            boxShadow: isDark
+                ? null
+                : [
+                    BoxShadow(
+                      color: AppColors.deepNavy.withValues(alpha: 0.06),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Name',
-                style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+              Text(
+                'name_label'.tr,
+                style: TextStyle(fontSize: 13, color: mutedColor),
               ),
               const SizedBox(height: 7),
               TextField(
                 controller: passenger.nameController,
                 textCapitalization: TextCapitalization.words,
+                style: TextStyle(color: titleColor),
                 decoration: InputDecoration(
-                  hintText: 'Enter name',
-                  hintStyle: const TextStyle(color: AppColors.textMuted),
+                  hintText: 'enter_name'.tr,
+                  hintStyle: TextStyle(color: mutedColor),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 12,
                     vertical: 11,
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: Color(0xFFD8E4FF)),
+                    borderSide: BorderSide(color: borderColor),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
-                    borderSide: const BorderSide(color: AppColors.navy),
+                    borderSide: BorderSide(
+                      color: isDark ? AppColors.paleBlue : AppColors.navy,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Gender',
-                style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+              Text(
+                'gender'.tr,
+                style: TextStyle(fontSize: 13, color: mutedColor),
               ),
               const SizedBox(height: 2),
               Row(
                 children: [
-                  _genderOption(PassengerGender.male, 'Male'),
+                  _genderOption(context, PassengerGender.male, 'male'.tr),
                   const SizedBox(width: 24),
-                  _genderOption(PassengerGender.female, 'Female'),
+                  _genderOption(context, PassengerGender.female, 'female'.tr),
                 ],
               ),
             ],
@@ -90,7 +104,11 @@ class PassengerDetailsCard extends StatelessWidget {
     );
   }
 
-  Widget _genderOption(PassengerGender gender, String label) {
+  Widget _genderOption(
+    BuildContext context,
+    PassengerGender gender,
+    String label,
+  ) {
     final selected = passenger.gender == gender;
     return InkWell(
       onTap: () => onGenderSelected(gender),
@@ -125,7 +143,10 @@ class PassengerDetailsCard extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               label,
-              style: const TextStyle(fontSize: 14, color: AppColors.deepNavy),
+              style: TextStyle(
+                fontSize: 14,
+                color: AppTheme.titleColor(context),
+              ),
             ),
           ],
         ),
