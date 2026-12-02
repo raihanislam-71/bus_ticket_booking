@@ -1,3 +1,5 @@
+import 'package:get/get.dart';
+
 /// Centralized validation logic used across all form controllers.
 abstract final class AppValidators {
   /// Bangladesh mobile: 11 digits, starts with 013-019.
@@ -7,20 +9,20 @@ abstract final class AppValidators {
   static String? validateBdPhone(String? value) {
     final String trimmed = (value ?? '').trim().replaceAll(' ', '');
     if (trimmed.isEmpty) {
-      return 'Please enter your phone number';
+      return 'err_phone_empty'.tr;
     }
     if (!_bdPhone.hasMatch(trimmed)) {
-      return 'Enter a valid BD number (e.g. 017XXXXXXXX)';
+      return 'err_phone_invalid'.tr;
     }
     return null;
   }
 
   static String? validatePassword(String? value) {
     if ((value ?? '').isEmpty) {
-      return 'Please enter your password';
+      return 'err_password_empty'.tr;
     }
     if ((value ?? '').length < 8) {
-      return 'Password must be at least 8 characters';
+      return 'err_password_short'.tr;
     }
     return null;
   }
@@ -28,23 +30,26 @@ abstract final class AppValidators {
   static String? validateNewPassword(String? value) {
     final String text = value ?? '';
     if (text.length < 8 || !RegExp(r'\d').hasMatch(text)) {
-      return 'Use at least 8 characters, including a number';
+      return 'err_new_password'.tr;
     }
     return null;
   }
 
   static String? validateConfirmPassword(String? value, String newPassword) {
     if ((value ?? '').isEmpty) {
-      return 'Please confirm your password';
+      return 'err_confirm_password'.tr;
     }
     if (value != newPassword) {
-      return 'Passwords do not match';
+      return 'err_passwords_mismatch'.tr;
     }
     return null;
   }
 
   static String? validateRequired(String? value, String label) {
     if ((value ?? '').trim().isEmpty) {
+      if (label == 'full name') {
+        return 'err_required_name'.tr;
+      }
       return 'Please enter your $label';
     }
     return null;
@@ -53,11 +58,11 @@ abstract final class AppValidators {
   static String? validateEmail(String? value) {
     final String trimmed = (value ?? '').trim();
     if (trimmed.isEmpty) {
-      return 'Please enter your email address';
+      return 'err_email_empty'.tr;
     }
     final bool valid = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(trimmed);
     if (!valid) {
-      return 'Enter a valid email address';
+      return 'err_email_invalid'.tr;
     }
     return null;
   }

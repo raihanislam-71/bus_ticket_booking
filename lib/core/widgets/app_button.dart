@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
+import '../constants/app_theme.dart';
 
 enum AppButtonVariant { primary, secondary }
 
@@ -22,8 +23,9 @@ class AppButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
     final backgroundColor = switch (variant) {
-      AppButtonVariant.primary => AppColors.orange,
+      AppButtonVariant.primary => isDark ? AppColors.blue : AppColors.navy,
       AppButtonVariant.secondary => AppColors.blue,
     };
 
