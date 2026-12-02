@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 
 class BusDetailsHero extends StatelessWidget {
   const BusDetailsHero({
@@ -36,13 +37,17 @@ class BusDetailsHero extends StatelessWidget {
             left: 18,
             child: SafeArea(
               child: Material(
-                color: AppColors.white,
-                shape: const CircleBorder(),
+                color: AppTheme.cardBg(context),
+                shape: CircleBorder(
+                  side: AppTheme.isDark(context)
+                      ? const BorderSide(color: AppColors.borderDark)
+                      : BorderSide.none,
+                ),
                 child: IconButton(
                   onPressed: onBack,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.arrow_back_ios_new_rounded,
-                    color: AppColors.deepNavy,
+                    color: AppTheme.titleColor(context),
                     size: 19,
                   ),
                   tooltip: 'Back',

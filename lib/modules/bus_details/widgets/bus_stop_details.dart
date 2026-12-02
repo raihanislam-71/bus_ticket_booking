@@ -1,6 +1,8 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 
 class BusStopDetails extends StatelessWidget {
   const BusStopDetails({
@@ -16,24 +18,42 @@ class BusStopDetails extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color borderColor = AppTheme.borderColor(context);
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: const Color(0xFFE6ECF4)),
+        color: AppTheme.cardBg(context),
+        border: Border.all(color: borderColor),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         children: [
-          _detailRow(Icons.directions_bus_outlined, 'Boarding:', boardingPoint),
-          const Divider(height: 1, color: Color(0xFFE9EFF7)),
-          _detailRow(Icons.location_on_outlined, 'Drop-off:', dropOffPoint),
-          const Divider(height: 1, color: Color(0xFFE9EFF7)),
-          _detailRow(Icons.alt_route_rounded, 'Stops:', stops),
+          _detailRow(
+            context,
+            Icons.directions_bus_outlined,
+            'boarding_label'.tr,
+            boardingPoint,
+          ),
+          Divider(height: 1, color: borderColor),
+          _detailRow(
+            context,
+            Icons.location_on_outlined,
+            'drop_off_label'.tr,
+            dropOffPoint,
+          ),
+          Divider(height: 1, color: borderColor),
+          _detailRow(context, Icons.alt_route_rounded, 'stops_label'.tr, stops),
         ],
       ),
     );
   }
 
-  Widget _detailRow(IconData icon, String label, String value) {
+  Widget _detailRow(
+    BuildContext context,
+    IconData icon,
+    String label,
+    String value,
+  ) {
+    final bool isDark = AppTheme.isDark(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
       child: Row(
@@ -42,11 +62,11 @@ class BusStopDetails extends StatelessWidget {
           Container(
             width: 38,
             height: 38,
-            decoration: const BoxDecoration(
-              color: Color(0xFFEAF2FE),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.scaffoldDark : const Color(0xFFEAF2FE),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: AppColors.navy, size: 19),
+            child: Icon(icon, color: AppTheme.iconColor(context), size: 19),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -55,9 +75,9 @@ class BusStopDetails extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppColors.textMuted,
+                    color: AppTheme.mutedColor(context),
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -65,10 +85,10 @@ class BusStopDetails extends StatelessWidget {
                   value,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppColors.deepNavy,
+                    color: AppTheme.titleColor(context),
                   ),
                 ),
               ],

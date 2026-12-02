@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../controllers/bus_details_controller.dart';
 import '../widgets/bus_details_hero.dart';
 import '../widgets/bus_details_information.dart';
@@ -13,7 +14,7 @@ class BusDetailsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<BusDetailsController>(
       builder: (controller) => Scaffold(
-        backgroundColor: AppColors.scaffoldLight,
+        backgroundColor: AppTheme.scaffoldBg(context),
         body: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
@@ -35,14 +36,18 @@ class BusDetailsView extends StatelessWidget {
             ),
           ),
         ),
-        bottomNavigationBar: _selectSeatsButton(controller),
+        bottomNavigationBar: _selectSeatsButton(context, controller),
       ),
     );
   }
 
-  Widget _selectSeatsButton(BusDetailsController controller) {
+  Widget _selectSeatsButton(
+    BuildContext context,
+    BusDetailsController controller,
+  ) {
+    final bool isDark = AppTheme.isDark(context);
     return Container(
-      color: AppColors.white,
+      color: AppTheme.cardBg(context),
       child: SafeArea(
         top: false,
         child: Center(
@@ -57,16 +62,19 @@ class BusDetailsView extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: controller.selectSeats,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.navy,
+                    backgroundColor: isDark ? AppColors.blue : AppColors.navy,
                     foregroundColor: AppColors.white,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(28),
                     ),
                   ),
-                  child: const Text(
-                    'Select Seats',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  child: Text(
+                    'select_seats'.tr,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),

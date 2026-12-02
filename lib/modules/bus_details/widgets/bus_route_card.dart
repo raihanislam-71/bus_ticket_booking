@@ -1,6 +1,9 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
+import '../../../core/localization/app_translator.dart';
 import '../../home/models/bus_model.dart';
 
 class BusRouteCard extends StatelessWidget {
@@ -17,45 +20,54 @@ class BusRouteCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color borderColor = AppTheme.borderColor(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border.all(color: const Color(0xFFE6ECF4)),
+        color: AppTheme.cardBg(context),
+        border: Border.all(color: borderColor),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.location_on_outlined,
-                color: AppColors.navy,
+                color: AppTheme.iconColor(context),
                 size: 21,
               ),
               const SizedBox(width: 8),
-              Expanded(child: _place(origin, CrossAxisAlignment.start)),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8),
+              Expanded(child: _place(context, origin, CrossAxisAlignment.start)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Icon(
                   Icons.arrow_forward_rounded,
-                  color: AppColors.textMuted,
+                  color: AppTheme.mutedColor(context),
                   size: 20,
                 ),
               ),
-              Expanded(child: _place(destination, CrossAxisAlignment.end)),
+              Expanded(
+                child: _place(context, destination, CrossAxisAlignment.end),
+              ),
             ],
           ),
-          const Divider(height: 24, color: Color(0xFFE9EFF7)),
+          Divider(height: 24, color: borderColor),
           Row(
             children: [
               Expanded(
-                child: _timePoint('Departs', bus.departs, Alignment.centerLeft),
+                child: _timePoint(
+                  context,
+                  'departs'.tr,
+                  bus.departs,
+                  Alignment.centerLeft,
+                ),
               ),
-              Expanded(child: _duration()),
+              Expanded(child: _duration(context)),
               Expanded(
                 child: _timePoint(
-                  'Arrives',
+                  context,
+                  'arrives'.tr,
                   bus.arrives,
                   Alignment.centerRight,
                 ),
@@ -67,25 +79,34 @@ class BusRouteCard extends StatelessWidget {
     );
   }
 
-  Widget _place(String city, CrossAxisAlignment alignment) {
+  Widget _place(
+    BuildContext context,
+    String city,
+    CrossAxisAlignment alignment,
+  ) {
     return Column(
       crossAxisAlignment: alignment,
       children: [
         Text(
-          city,
+          AppTranslator.text(city),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14.5,
             fontWeight: FontWeight.w700,
-            color: AppColors.deepNavy,
+            color: AppTheme.titleColor(context),
           ),
         ),
       ],
     );
   }
 
-  Widget _timePoint(String label, String time, Alignment alignment) {
+  Widget _timePoint(
+    BuildContext context,
+    String label,
+    String time,
+    Alignment alignment,
+  ) {
     return Column(
       crossAxisAlignment: alignment == Alignment.centerRight
           ? CrossAxisAlignment.end
@@ -94,49 +115,50 @@ class BusRouteCard extends StatelessWidget {
         Text(
           time,
           maxLines: 1,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.deepNavy,
+            color: AppTheme.titleColor(context),
           ),
         ),
         const SizedBox(height: 3),
         Text(
           label,
-          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          style: TextStyle(fontSize: 11, color: AppTheme.mutedColor(context)),
         ),
       ],
     );
   }
 
-  Widget _duration() {
+  Widget _duration(BuildContext context) {
     return Column(
       children: [
         Text(
           bus.duration,
           textAlign: TextAlign.center,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w700,
-            color: AppColors.deepNavy,
+            color: AppTheme.titleColor(context),
           ),
         ),
         const SizedBox(height: 5),
-        _journeyDivider(),
+        _journeyDivider(context),
         const SizedBox(height: 3),
         Text(
-          bus.distance,
-          style: const TextStyle(fontSize: 11, color: AppColors.textMuted),
+          AppTranslator.text(bus.distance),
+          style: TextStyle(fontSize: 11, color: AppTheme.mutedColor(context)),
         ),
       ],
     );
   }
 
-  Widget _journeyDivider() {
+  Widget _journeyDivider(BuildContext context) {
+    final Color lineColor = AppTheme.borderColor(context);
     return Row(
       children: [
-        const Expanded(
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFD8E1ED)),
+        Expanded(
+          child: Divider(height: 1, thickness: 1, color: lineColor),
         ),
         Container(
           width: 8,
@@ -147,8 +169,8 @@ class BusRouteCard extends StatelessWidget {
             shape: BoxShape.circle,
           ),
         ),
-        const Expanded(
-          child: Divider(height: 1, thickness: 1, color: Color(0xFFD8E1ED)),
+        Expanded(
+          child: Divider(height: 1, thickness: 1, color: lineColor),
         ),
       ],
     );

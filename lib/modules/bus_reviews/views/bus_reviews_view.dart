@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
+import '../../../core/localization/app_translator.dart';
 import '../controllers/bus_reviews_controller.dart';
 import '../widgets/bus_review_card.dart';
 import '../widgets/review_sort_chips.dart';
@@ -14,18 +16,18 @@ class BusReviewsView extends StatelessWidget {
   Widget build(BuildContext context) {
     return GetBuilder<BusReviewsController>(
       builder: (controller) => Scaffold(
-        backgroundColor: AppColors.scaffoldLight,
+        backgroundColor: AppTheme.scaffoldBg(context),
         appBar: AppBar(
-          backgroundColor: AppColors.scaffoldLight,
-          surfaceTintColor: AppColors.scaffoldLight,
+          backgroundColor: AppTheme.scaffoldBg(context),
+          surfaceTintColor: AppTheme.scaffoldBg(context),
           elevation: 0,
           centerTitle: true,
           toolbarHeight: 68,
           leading: IconButton(
             onPressed: Get.back,
-            icon: const Icon(
+            icon: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: AppColors.deepNavy,
+              color: AppTheme.titleColor(context),
               size: 19,
             ),
             tooltip: 'Back',
@@ -33,22 +35,22 @@ class BusReviewsView extends StatelessWidget {
           title: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
-                'All Reviews',
+              Text(
+                'passenger_reviews'.tr,
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
-                  color: AppColors.deepNavy,
+                  color: AppTheme.titleColor(context),
                 ),
               ),
               Text(
-                controller.bus.name,
+                AppTranslator.text(controller.bus.name),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
-                  color: AppColors.textMuted,
+                  color: AppTheme.mutedColor(context),
                 ),
               ),
             ],
@@ -63,8 +65,9 @@ class BusReviewsView extends StatelessWidget {
               child: Column(
                 children: [
                   ReviewSummaryCard(
-                    rating: controller.bus.rating,
+                    rating: controller.averageRating,
                     reviewCount: controller.reviewCountLabel,
+                    ratingPercentages: controller.ratingPercentages,
                   ),
                   const SizedBox(height: 16),
                   ReviewSortChips(
@@ -80,16 +83,18 @@ class BusReviewsView extends StatelessWidget {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: controller.writeReview,
-          backgroundColor: AppColors.navy,
+          backgroundColor: AppTheme.isDark(context)
+              ? AppColors.blue
+              : AppColors.navy,
           foregroundColor: AppColors.white,
           elevation: 2,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
           ),
           icon: const Icon(Icons.edit_outlined, size: 19),
-          label: const Text(
-            'Write a review',
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+          label: Text(
+            'write_review'.tr,
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
         ),
         floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,

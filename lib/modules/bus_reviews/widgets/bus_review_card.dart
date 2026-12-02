@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 import '../models/bus_review.dart';
 
 class BusReviewCard extends StatelessWidget {
@@ -10,11 +11,18 @@ class BusReviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color cardColor = AppTheme.cardBg(context);
+    final Color titleColor = AppTheme.titleColor(context);
+    final Color mutedColor = AppTheme.mutedColor(context);
+    final Color borderColor =
+        isDark ? AppColors.borderDark : const Color(0xFFDCE6F5);
+
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border.all(color: const Color(0xFFDCE6F5)),
+        color: cardColor,
+        border: Border.all(color: borderColor),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
@@ -27,10 +35,10 @@ class BusReviewCard extends StatelessWidget {
                   review.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.deepNavy,
+                    color: titleColor,
                   ),
                 ),
               ),
@@ -38,9 +46,9 @@ class BusReviewCard extends StatelessWidget {
               const SizedBox(width: 8),
               Text(
                 _dateLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 10,
-                  color: AppColors.textMuted,
+                  color: mutedColor,
                 ),
               ),
             ],
@@ -48,10 +56,10 @@ class BusReviewCard extends StatelessWidget {
           const SizedBox(height: 9),
           Text(
             review.comment,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 13,
               height: 1.4,
-              color: AppColors.deepNavy,
+              color: titleColor,
             ),
           ),
         ],
