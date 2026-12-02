@@ -4,16 +4,14 @@ import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 
-/// Top hero banner with Rai Bus header, notification button, and mountain bus art.
+/// Top hero banner with mountain bus art and headline below the SliverAppBar.
 class HomeHeroBanner extends StatelessWidget {
   const HomeHeroBanner({
     super.key,
     required this.bannerHeight,
-    required this.onNotificationTap,
   });
 
   final double bannerHeight;
-  final VoidCallback onNotificationTap;
 
   @override
   Widget build(BuildContext context) {
@@ -32,57 +30,18 @@ class HomeHeroBanner extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildTopBar(),
-                  const SizedBox(height: 22),
-                  Text(
-                    'Travel Far\nWith Rai Bus',
-                    style: AppTextStyles.brandTitle(fontSize: 26).copyWith(
-                      height: 1.18,
-                      letterSpacing: 0.2,
-                    ),
-                  ),
-                ],
+              padding: const EdgeInsets.fromLTRB(20, 74, 20, 10),
+              child: Text(
+                'Travel Far\nWith Rai Bus',
+                style: AppTextStyles.brandTitle(fontSize: 26).copyWith(
+                  height: 1.18,
+                  letterSpacing: 0.2,
+                ),
               ),
             ),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildTopBar() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('Rai ', style: AppTextStyles.brandTitle(fontSize: 24)),
-            Text('Bus', style: AppTextStyles.brandTitleAccent(fontSize: 24)),
-          ],
-        ),
-        InkWell(
-          onTap: onNotificationTap,
-          borderRadius: BorderRadius.circular(22),
-          child: Container(
-            width: 42,
-            height: 42,
-            decoration: const BoxDecoration(
-              color: Color(0xFF10316B),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.notifications_none_rounded,
-              color: AppColors.white,
-              size: 22,
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -94,8 +53,8 @@ class HomeHeroBanner extends StatelessWidget {
           end: Alignment.bottomCenter,
           stops: const [0.0, 0.45, 1.0],
           colors: [
-            AppColors.deepNavy.withValues(alpha: 0.42),
-            AppColors.deepNavy.withValues(alpha: 0.12),
+            AppColors.deepNavy.withValues(alpha: 0.48),
+            AppColors.deepNavy.withValues(alpha: 0.14),
             Colors.transparent,
           ],
         ),

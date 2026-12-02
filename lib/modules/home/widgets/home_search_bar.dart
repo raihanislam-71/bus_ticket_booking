@@ -1,6 +1,8 @@
+import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_theme.dart';
 
 /// Floating search bar overlapping the bottom of the hero banner.
 class HomeSearchBar extends StatelessWidget {
@@ -15,14 +17,20 @@ class HomeSearchBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color cardColor = isDark ? AppColors.cardDark : AppColors.white;
+    final Color textColor = isDark ? AppColors.textLight : AppColors.deepNavy;
+    final Color mutedColor =
+        isDark ? AppColors.textMutedDark : AppColors.textMuted;
+
     return Container(
       height: 56,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(18),
         boxShadow: [
           BoxShadow(
-            color: AppColors.deepNavy.withValues(alpha: 0.08),
+            color: AppColors.deepNavy.withValues(alpha: isDark ? 0.25 : 0.08),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -31,15 +39,15 @@ class HomeSearchBar extends StatelessWidget {
       child: TextField(
         controller: controller,
         onChanged: onChanged,
-        style: const TextStyle(
-          color: AppColors.deepNavy,
+        style: TextStyle(
+          color: textColor,
           fontSize: 15,
           fontWeight: FontWeight.w500,
         ),
-        decoration: const InputDecoration(
-          hintText: 'Search Buses...',
+        decoration: InputDecoration(
+          hintText: 'search_buses_hint'.tr,
           hintStyle: TextStyle(
-            color: AppColors.textMuted,
+            color: mutedColor,
             fontSize: 15,
             fontWeight: FontWeight.w500,
           ),

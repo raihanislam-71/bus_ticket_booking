@@ -2,6 +2,8 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_assets.dart';
+import '../../../core/localization/app_translator.dart';
+import '../../bookings/controllers/bookings_controller.dart';
 import '../models/bus_model.dart';
 
 /// Controller managing home screen state, search, and categorized bus lists.
@@ -14,7 +16,7 @@ class HomeController extends GetxController {
   final List<BusModel> allBuses = const [
     BusModel(
       id: 'bus_1',
-      name: 'Green Line Paribahan',
+      name: 'Rai Bus Premier AC',
       route: 'Dhaka → Chittagong',
       departs: '08:00 AM',
       arrives: '02:30 PM',
@@ -177,9 +179,17 @@ class HomeController extends GetxController {
   List<BusModel> _filterByQuery(Iterable<BusModel> buses) {
     if (searchQuery.isEmpty) return buses.toList();
     final query = searchQuery.toLowerCase();
-    return buses
-        .where((bus) => bus.name.toLowerCase().contains(query))
-        .toList();
+    return buses.where((bus) {
+      final candidates = [
+        bus.name,
+        AppTranslator.text(bus.name),
+        bus.route,
+        AppTranslator.text(bus.route),
+        bus.category,
+        AppTranslator.text(bus.category),
+      ];
+      return candidates.any((text) => text.toLowerCase().contains(query));
+    }).toList();
   }
 
   void onSearchChanged(String value) {
@@ -188,13 +198,8 @@ class HomeController extends GetxController {
   }
 
   void selectNavTab(int index) {
-    if (index == 1) {
-      Get.toNamed('/search-buses');
-      return;
-    }
-    if (index == 2) {
-      Get.toNamed('/bookings');
-      return;
+    if (index == 2 && Get.isRegistered<BookingsController>()) {
+      Get.find<BookingsController>().loadTickets();
     }
     if (selectedNavIndex == index) return;
     selectedNavIndex = index;
