@@ -2,7 +2,10 @@ import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/models/booked_ticket.dart';
+import '../../../core/services/app_settings_service.dart';
 import '../../../core/services/booking_storage_service.dart';
+import '../../../core/services/firebase_auth_service.dart';
+import '../../../core/services/firestore_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../home/models/bus_model.dart';
 import '../models/payment_method.dart';
@@ -13,9 +16,13 @@ class PaymentController extends GetxController {
 
   late final BusModel bus;
   late final List<int> selectedSeats;
+  late final String travelDate;
+  late final List<Map<String, String>> passengers;
   final TextEditingController couponController = TextEditingController();
   PaymentMethod selectedMethod = PaymentMethod.bkash;
   String? appliedCoupon;
+  String appliedDiscountType = 'percent';
+  int appliedDiscountValue = 0;
 
   @override
   void onInit() {
@@ -36,28 +43,56 @@ class PaymentController extends GetxController {
     selectedSeats = List<int>.unmodifiable(
       arguments['selectedSeats'] as List<int>,
     );
+    travelDate = (arguments['travelDate'] as String?) ??
+        FirestoreService.formatTravelDate(DateTime.now());
+    passengers = List<Map<String, String>>.unmodifiable(
+      arguments['passengers'] as List<Map<String, String>>,
+    );
   }
 
   int get subtotal => bus.price * selectedSeats.length;
 
-  int get discountAmount => appliedCoupon == demoCouponCode
-      ? subtotal * couponDiscountPercent ~/ 100
-      : 0;
+  int get discountAmount {
+    if (appliedCoupon == null || appliedDiscountValue <= 0) return 0;
+    if (appliedDiscountType == 'fixed') {
+      return appliedDiscountValue.clamp(0, subtotal);
+    }
+    return subtotal * appliedDiscountValue ~/ 100;
+  }
 
   int get totalAmount => subtotal - discountAmount;
 
   String formatAmount(int amount) => '${bus.currency} ${_groupDigits(amount)}';
 
-  void applyCoupon() {
+  Future<void> applyCoupon() async {
     final code = couponController.text.trim().toUpperCase();
     appliedCoupon = null;
-    if (code != demoCouponCode) {
+    appliedDiscountValue = 0;
+
+    ({String code, String discountType, int discountValue})? matched;
+    try {
+      matched = await Get.find<FirestoreService>().fetchActiveCoupon(code);
+    } on Exception {
+      matched = null;
+    }
+
+    if (matched == null && code == demoCouponCode) {
+      matched = (
+        code: demoCouponCode,
+        discountType: 'percent',
+        discountValue: couponDiscountPercent,
+      );
+    }
+
+    if (matched == null) {
       update();
       AppSnackbar.error('invalid_coupon'.tr, 'enter_valid_coupon'.tr);
       return;
     }
 
-    appliedCoupon = code;
+    appliedCoupon = matched.code;
+    appliedDiscountType = matched.discountType;
+    appliedDiscountValue = matched.discountValue;
     update();
     AppSnackbar.success(
       'coupon_applied'.tr,
@@ -84,6 +119,22 @@ class PaymentController extends GetxController {
       createdAt: DateTime.now(),
     );
     try {
+      final profile = await Get.find<AppSettingsService>().getUserProfile();
+      final authUser = Get.find<FirebaseAuthService>().currentUser;
+      final passengerName = passengers.isNotEmpty
+          ? (passengers.first['name'] ?? profile.name)
+          : profile.name;
+
+      await Get.find<FirestoreService>().createBooking(
+        ticket: booking,
+        busId: bus.id,
+        travelDate: travelDate,
+        passengerName: passengerName,
+        passengerPhone: authUser?.phoneNumber ?? profile.phone,
+        passengerEmail: authUser?.email ?? '',
+        discountAmount: discountAmount,
+        couponCode: appliedCoupon,
+      );
       await Get.find<BookingStorageService>().saveTicket(booking);
     } on Exception catch (error) {
       AppSnackbar.error('ticket_not_saved'.tr, error.toString());

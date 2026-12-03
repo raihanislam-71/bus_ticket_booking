@@ -1,3 +1,5 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 class BookedTicket {
   const BookedTicket({
     required this.bookingId,
@@ -52,8 +54,14 @@ class BookedTicket {
       totalAmount: _requiredInt(json, 'totalAmount'),
       currency: _requiredString(json, 'currency'),
       paymentMethod: _requiredString(json, 'paymentMethod'),
-      createdAt: DateTime.parse(_requiredString(json, 'createdAt')),
+      createdAt: _parseDate(json['createdAt']),
     );
+  }
+
+  static DateTime _parseDate(dynamic raw) {
+    if (raw is Timestamp) return raw.toDate();
+    if (raw is String && raw.isNotEmpty) return DateTime.parse(raw);
+    throw const FormatException('Ticket field "createdAt" is invalid.');
   }
 
   static String _requiredString(Map<String, dynamic> json, String key) {

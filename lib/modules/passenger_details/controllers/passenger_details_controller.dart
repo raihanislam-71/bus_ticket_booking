@@ -7,6 +7,7 @@ import '../models/passenger_model.dart';
 class PassengerDetailsController extends GetxController {
   late final BusModel bus;
   late final List<int> selectedSeats;
+  late final String? travelDate;
   late final List<PassengerModel> passengers;
 
   @override
@@ -27,6 +28,7 @@ class PassengerDetailsController extends GetxController {
     selectedSeats = List<int>.unmodifiable(
       arguments['selectedSeats'] as List<int>,
     );
+    travelDate = arguments['travelDate'] as String?;
     passengers = List.generate(selectedSeats.length, (_) => PassengerModel());
   }
 
@@ -60,6 +62,7 @@ class PassengerDetailsController extends GetxController {
       arguments: {
         'bus': bus,
         'selectedSeats': selectedSeats,
+        'travelDate': travelDate,
         'passengers': passengers
             .map(
               (passenger) => {

@@ -1,13 +1,16 @@
 import 'package:get/get.dart';
 
 import '../../../core/constants/app_assets.dart';
+import '../../../core/services/firestore_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../home/models/bus_model.dart';
+import '../../search_buses/controllers/search_buses_controller.dart';
 import '../models/seat_model.dart';
 
 /// Controller managing row-stepped seat count, 3/4 column mode, and last row.
 class SelectSeatsController extends GetxController {
   late BusModel bus;
+  late String travelDate;
   late List<SeatModel> seats;
   int seatsPerRow = 4;
   int rowCount = 8;
@@ -39,10 +42,48 @@ class SelectSeatsController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    bus = Get.arguments is BusModel ? Get.arguments as BusModel : _defaultBus;
+    final args = Get.arguments;
+    bus = args is BusModel
+        ? args
+        : (args is Map && args['bus'] is BusModel
+            ? args['bus'] as BusModel
+            : _defaultBus);
+    travelDate = _resolveTravelDate(args);
     rowCount = (bus.totalSeats ~/ seatsPerRow).clamp(_minRows, _maxRows);
     hasExtraLastSeat = bus.totalSeats % seatsPerRow == 1;
     _generateSeats();
+    _loadBookedSeats();
+  }
+
+  String _resolveTravelDate(dynamic args) {
+    if (args is Map && args['travelDate'] is String) {
+      return args['travelDate'] as String;
+    }
+    if (Get.isRegistered<SearchBusesController>()) {
+      final dt = Get.find<SearchBusesController>().travelDate;
+      if (dt != null) return FirestoreService.formatTravelDate(dt);
+    }
+    return FirestoreService.formatTravelDate(DateTime.now());
+  }
+
+  Future<void> _loadBookedSeats() async {
+    try {
+      final booked = await Get.find<FirestoreService>().fetchBookedSeats(
+        bus.id,
+        travelDate,
+      );
+      if (booked.isEmpty) return;
+      seats = seats
+          .map(
+            (s) => booked.contains(s.number)
+                ? s.copyWith(status: SeatStatus.booked)
+                : s,
+          )
+          .toList();
+      update();
+    } on Exception {
+      // Keep local seat state if offline.
+    }
   }
 
   int get totalSeats => (rowCount * seatsPerRow) + (hasExtraLastSeat ? 1 : 0);
@@ -91,7 +132,11 @@ class SelectSeatsController extends GetxController {
     }
     Get.toNamed(
       '/passenger-details',
-      arguments: {'bus': bus, 'selectedSeats': selectedSeatNumbers},
+      arguments: {
+        'bus': bus,
+        'selectedSeats': selectedSeatNumbers,
+        'travelDate': travelDate,
+      },
     );
   }
 
