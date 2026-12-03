@@ -196,13 +196,14 @@ class FirebaseAuthService {
   }) async {
     final user = _auth.currentUser;
     if (user == null) return;
+    await _ensureUserDocument(user: user);
     final updates = <String, dynamic>{
       'updatedAt': FieldValue.serverTimestamp(),
       if (name != null) 'name': name.trim(),
       if (phone != null) 'phone': phone.trim(),
       if (photoUrl != null) 'photoUrl': photoUrl.trim(),
     };
-    await _usersRef.doc(user.uid).set(updates, SetOptions(merge: true));
+    await _usersRef.doc(user.uid).update(updates);
   }
 
   /// Fetches Firestore user data and caches it in [AppSettingsService].
