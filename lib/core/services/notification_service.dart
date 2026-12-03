@@ -10,30 +10,7 @@ class NotificationService {
   final ValueNotifier<bool> hasUnread = ValueNotifier<bool>(false);
   bool _hasExplicitUpdate = false;
 
-  final List<NotificationModel> _items = [
-    const NotificationModel(
-      id: 'notice_1',
-      titleEn: 'Special 10% Discount!',
-      titleBn: 'বিশেষ ১০% ছাড়!',
-      messageEn:
-          'Use coupon code RAIBUS10 at checkout to get 10% off on your next trip.',
-      messageBn:
-          'আপনার পরবর্তী যাত্রায় ১০% ছাড় পেতে পেমেন্টের সময় RAIBUS10 কুপন কোড ব্যবহার করুন।',
-      timeEn: 'Just now',
-      timeBn: 'এইমাত্র',
-    ),
-    const NotificationModel(
-      id: 'notice_2',
-      titleEn: 'Updated Boarding Schedule',
-      titleBn: 'বোর্ডিং সময়সূচি আপডেট',
-      messageEn:
-          'Please arrive at Gabtoli Terminal at least 20 minutes before departure.',
-      messageBn:
-          'অনুগ্রহ করে যাত্রা শুরুর অন্তত ২০ মিনিট আগে গাবতলী টার্মিনালে উপস্থিত থাকুন।',
-      timeEn: '2 hours ago',
-      timeBn: '২ ঘণ্টা আগে',
-    ),
-  ];
+  final List<NotificationModel> _items = [];
 
   NotificationService() {
     _syncReadState();

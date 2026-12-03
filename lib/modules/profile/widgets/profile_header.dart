@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
+import '../../../core/widgets/cloudinary_image.dart';
 import '../models/user_profile_model.dart';
 
 /// Displays the circular user avatar with camera badge, name, and phone number.
@@ -13,10 +14,12 @@ class ProfileHeader extends StatelessWidget {
     super.key,
     required this.profile,
     required this.onCameraTap,
+    this.isUploading = false,
   });
 
   final UserProfileModel profile;
   final VoidCallback onCameraTap;
+  final bool isUploading;
 
   @override
   Widget build(BuildContext context) {
@@ -51,7 +54,26 @@ class ProfileHeader extends StatelessWidget {
                   ],
                 ),
                 child: ClipOval(
-                  child: _buildAvatarContent(isDark),
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      _buildAvatarContent(isDark),
+                      if (isUploading)
+                        Container(
+                          color: AppColors.deepNavy.withValues(alpha: 0.45),
+                          child: const Center(
+                            child: SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: AppColors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -109,6 +131,13 @@ class ProfileHeader extends StatelessWidget {
   Widget _buildAvatarContent(bool isDark) {
     final path = profile.photoPath;
     if (path != null && path.isNotEmpty) {
+      if (path.startsWith('http://') || path.startsWith('https://')) {
+        return CloudinaryImage(
+          imageUrl: path,
+          useOriginal: true,
+          errorWidget: _buildInitials(isDark),
+        );
+      }
       if (kIsWeb) {
         return Image.network(path, fit: BoxFit.cover);
       }
@@ -117,6 +146,10 @@ class ProfileHeader extends StatelessWidget {
         return Image.file(file, fit: BoxFit.cover);
       }
     }
+    return _buildInitials(isDark);
+  }
+
+  Widget _buildInitials(bool isDark) {
     return Center(
       child: Text(
         profile.initials,

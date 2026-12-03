@@ -60,8 +60,10 @@ class ProfileView extends StatelessWidget {
                 children: [
                   ProfileHeader(
                     profile: controller.profile,
-                    onCameraTap: () =>
-                        showPhotoSourceDialog(context, controller),
+                    isUploading: controller.isUploadingPhoto,
+                    onCameraTap: controller.isUploadingPhoto
+                        ? () {}
+                        : () => showPhotoSourceDialog(context, controller),
                   ),
                   const SizedBox(height: 24),
                   ProfileMenuCard(

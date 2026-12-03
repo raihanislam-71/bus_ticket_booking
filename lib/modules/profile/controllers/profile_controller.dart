@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/constants/app_theme.dart';
 import '../../../core/services/app_settings_service.dart';
+import '../../../core/services/cloudinary_service.dart';
 import '../../../core/utils/app_navigation.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../models/user_profile_model.dart';
@@ -12,6 +13,7 @@ import '../models/user_profile_model.dart';
 /// Controller managing user profile, theme mode, language, and navigation.
 class ProfileController extends GetxController {
   final AppSettingsService _settingsService = Get.find<AppSettingsService>();
+  final CloudinaryService _cloudinaryService = Get.find<CloudinaryService>();
 
   UserProfileModel profile = const UserProfileModel(
     name: AppSettingsService.defaultName,
@@ -19,6 +21,7 @@ class ProfileController extends GetxController {
   );
   ThemeMode themeMode = ThemeMode.system;
   Locale locale = const Locale('en', 'US');
+  bool isUploadingPhoto = false;
 
   @override
   void onInit() {
@@ -43,16 +46,24 @@ class ProfileController extends GetxController {
       final picker = ImagePicker();
       final picked = await picker.pickImage(
         source: source,
-        maxWidth: 800,
-        imageQuality: 85,
+        maxWidth: 1080,
+        maxHeight: 1080,
+        imageQuality: 75,
       );
       if (picked == null) return;
-      profile = profile.copyWith(photoPath: picked.path);
-      await _settingsService.saveUserPhoto(picked.path);
+
+      isUploadingPhoto = true;
       update();
+
+      final imageUrl = await _cloudinaryService.uploadImage(picked);
+      profile = profile.copyWith(photoPath: imageUrl);
+      await _settingsService.saveUserPhoto(imageUrl);
       AppSnackbar.success('success'.tr, 'photo_updated'.tr);
     } on Exception {
       AppSnackbar.error('profile_photo'.tr, 'photo_pick_failed'.tr);
+    } finally {
+      isUploadingPhoto = false;
+      update();
     }
   }
 

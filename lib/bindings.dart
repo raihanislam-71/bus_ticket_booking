@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import 'core/services/app_settings_service.dart';
 import 'core/services/booking_storage_service.dart';
+import 'core/services/cloudinary_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/ticket_document_service.dart';
 import 'modules/forgot_password/controllers/forgot_password_controller.dart';
@@ -24,6 +25,7 @@ class AppBindings extends Bindings {
     Get.put<NotificationService>(NotificationService(), permanent: true);
     Get.put<BookingStorageService>(BookingStorageService(), permanent: true);
     Get.lazyPut<AppSettingsService>(AppSettingsService.new, fenix: true);
+    Get.lazyPut<CloudinaryService>(CloudinaryService.new, fenix: true);
     Get.lazyPut<TicketDocumentService>(TicketDocumentService.new, fenix: true);
   }
 

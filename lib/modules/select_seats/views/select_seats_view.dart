@@ -1,7 +1,6 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
 import '../controllers/select_seats_controller.dart';
@@ -9,7 +8,7 @@ import '../widgets/bus_seat_layout.dart';
 import '../widgets/seat_legend_row.dart';
 import '../widgets/seat_summary_footer.dart';
 
-/// Select Seats screen with admin controls for rows, columns, and last row.
+/// Select Seats screen where users choose available bus seats.
 class SelectSeatsView extends StatelessWidget {
   const SelectSeatsView({super.key});
 
@@ -53,9 +52,7 @@ class SelectSeatsView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _busHeader(context, c),
-                      const SizedBox(height: 8),
-                      _adminControls(context, c),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       const SeatLegendRow(),
                       const SizedBox(height: 12),
                       if (isShort)
@@ -117,116 +114,6 @@ class SelectSeatsView extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _adminControls(BuildContext context, SelectSeatsController c) {
-    final int normalLast = c.seatsPerRow;
-    final int extraLast = c.seatsPerRow + 1;
-    final Color titleColor = AppTheme.titleColor(context);
-    return Row(
-      children: [
-        Text(
-          '${'seats_count'.tr}: ${c.totalSeats}',
-          style: TextStyle(
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: titleColor,
-          ),
-        ),
-        const SizedBox(width: 6),
-        _btn(context, Icons.remove_rounded, c.removeRow),
-        const SizedBox(width: 4),
-        _btn(context, Icons.add_rounded, c.addRow),
-        const Spacer(),
-        Text(
-          'col_label'.tr,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: titleColor,
-          ),
-        ),
-        const SizedBox(width: 4),
-        _pill(context, '3', c.seatsPerRow == 3, () => c.setSeatsPerRow(3)),
-        const SizedBox(width: 4),
-        _pill(context, '4', c.seatsPerRow == 4, () => c.setSeatsPerRow(4)),
-        const SizedBox(width: 8),
-        Text(
-          'last_label'.tr,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w600,
-            color: titleColor,
-          ),
-        ),
-        const SizedBox(width: 4),
-        _pill(
-          context,
-          '$normalLast',
-          !c.hasExtraLastSeat,
-          () => c.setExtraLastSeat(false),
-        ),
-        const SizedBox(width: 4),
-        _pill(
-          context,
-          '$extraLast',
-          c.hasExtraLastSeat,
-          () => c.setExtraLastSeat(true),
-        ),
-      ],
-    );
-  }
-
-  Widget _pill(
-    BuildContext context,
-    String label,
-    bool active,
-    VoidCallback onTap,
-  ) {
-    final bool isDark = AppTheme.isDark(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: 28,
-        height: 28,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: active
-              ? (isDark ? AppColors.blue : AppColors.navy)
-              : (isDark ? AppColors.cardDark : const Color(0xFFE4EEFC)),
-          borderRadius: BorderRadius.circular(8),
-          border: isDark && !active
-              ? Border.all(color: AppColors.borderDark)
-              : null,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5,
-            fontWeight: FontWeight.w700,
-            color: active ? AppColors.white : AppTheme.titleColor(context),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _btn(BuildContext context, IconData icon, VoidCallback onTap) {
-    final bool isDark = AppTheme.isDark(context);
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: 28,
-        height: 28,
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.blue : AppColors.navy,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Icon(icon, color: AppColors.white, size: 16),
-      ),
     );
   }
 }

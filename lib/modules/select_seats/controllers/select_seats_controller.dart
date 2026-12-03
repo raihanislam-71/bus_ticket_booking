@@ -55,36 +55,6 @@ class SelectSeatsController extends GetxController {
     });
   }
 
-  /// Admin: add 1 row (+4 seats in 4-col, +3 seats in 3-col).
-  void addRow() {
-    if (rowCount >= _maxRows) return;
-    rowCount++;
-    _generateSeats();
-    update();
-  }
-
-  /// Admin: remove 1 row (-4 seats in 4-col, -3 seats in 3-col).
-  void removeRow() {
-    if (rowCount <= _minRows) return;
-    rowCount--;
-    _generateSeats();
-    update();
-  }
-
-  void setSeatsPerRow(int columns) {
-    if (columns == seatsPerRow) return;
-    seatsPerRow = columns;
-    _generateSeats();
-    update();
-  }
-
-  void setExtraLastSeat(bool extra) {
-    if (extra == hasExtraLastSeat) return;
-    hasExtraLastSeat = extra;
-    _generateSeats();
-    update();
-  }
-
   List<int> get selectedSeatNumbers => seats
       .where((s) => s.status == SeatStatus.selected)
       .map((s) => s.number)
