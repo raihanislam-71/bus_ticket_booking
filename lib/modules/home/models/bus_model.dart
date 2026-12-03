@@ -56,4 +56,35 @@ class BusModel {
       if (value.contains('sleeper')) 'Sleeper',
     ];
   }
+
+  /// Creates a [BusModel] from a Firestore `buses` document.
+  factory BusModel.fromFirestore(String id, Map<String, dynamic> data) {
+    final stopsRaw = data['stops'];
+    final reviewsCount = (data['reviewsCount'] as num?)?.toInt() ?? 0;
+    final label = (data['reviewsLabel'] as String?) ??
+        (reviewsCount > 0 ? '($reviewsCount ratings)' : '(0 ratings)');
+
+    return BusModel(
+      id: id,
+      name: (data['name'] as String?) ?? '',
+      route: (data['route'] as String?) ?? '',
+      departs: (data['departs'] as String?) ?? '',
+      arrives: (data['arrives'] as String?) ?? '',
+      duration: (data['duration'] as String?) ?? '',
+      distance: (data['distance'] as String?) ?? '',
+      imagePath: (data['imageUrl'] as String?) ??
+          (data['imagePath'] as String?) ??
+          '',
+      rating: (data['rating'] as num?)?.toDouble() ?? 4.5,
+      reviewsLabel: label,
+      price: (data['price'] as num?)?.toInt() ?? 0,
+      oldPrice: (data['oldPrice'] as num?)?.toInt(),
+      currency: (data['currency'] as String?) ?? '৳',
+      category: (data['category'] as String?) ?? 'AC',
+      boardingPoint: (data['boardingPoint'] as String?) ?? '',
+      dropOffPoint: (data['dropOffPoint'] as String?) ?? '',
+      stops: stopsRaw is List ? stopsRaw.map((e) => '$e').toList() : const [],
+      totalSeats: (data['totalSeats'] as num?)?.toInt() ?? 32,
+    );
+  }
 }

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../../core/services/firestore_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../home/models/bus_model.dart';
 import '../models/bus_review.dart';
@@ -53,6 +54,21 @@ class BusReviewsController extends GetxController {
       );
     }
     bus = arguments;
+    _loadReviews();
+  }
+
+  Future<void> _loadReviews() async {
+    try {
+      final remote = await Get.find<FirestoreService>().fetchBusReviews(bus.id);
+      if (remote.isNotEmpty) {
+        _reviews
+          ..clear()
+          ..addAll(remote);
+        update();
+      }
+    } on Exception {
+      // Keep fallback reviews if offline or empty.
+    }
   }
 
   List<BusReview> get reviews {
@@ -98,22 +114,28 @@ class BusReviewsController extends GetxController {
     Get.toNamed('/write-review');
   }
 
-  void addReview({
+  Future<void> addReview({
     required String name,
     required int rating,
     required String comment,
-  }) {
-    _reviews.insert(
-      0,
-      BusReview(
-        name: name.trim(),
-        rating: rating,
-        date: DateTime.now(),
-        comment: comment.trim(),
-      ),
+  }) async {
+    final review = BusReview(
+      name: name.trim(),
+      rating: rating,
+      date: DateTime.now(),
+      comment: comment.trim(),
     );
+    _reviews.insert(0, review);
     update();
     Get.back<void>();
+    try {
+      await Get.find<FirestoreService>().addBusReview(
+        busId: bus.id,
+        review: review,
+      );
+    } on Exception {
+      // Review remains visible locally even if offline.
+    }
     AppSnackbar.success('success'.tr, 'review_submitted'.tr);
   }
 }

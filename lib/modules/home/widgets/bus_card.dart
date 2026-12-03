@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
+import '../../../core/widgets/cloudinary_image.dart';
 import '../models/bus_model.dart';
 
 class BusCard extends StatelessWidget {
@@ -45,8 +46,8 @@ class BusCard extends StatelessWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(14),
-                child: Image.asset(
-                  bus.imagePath,
+                child: AppBusImage(
+                  imagePath: bus.imagePath,
                   width: 108,
                   height: 146,
                   fit: BoxFit.cover,
