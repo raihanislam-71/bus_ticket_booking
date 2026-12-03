@@ -1,26 +1,56 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
+import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/notification_model.dart';
+import 'firestore_service.dart';
 
-/// Manages notifications and their unread indicator state.
+/// Manages admin notifications from Firestore and their unread indicator state.
 class NotificationService {
   static const String _readIdsKey = 'read_notification_ids';
 
   final ValueNotifier<bool> hasUnread = ValueNotifier<bool>(false);
-  bool _hasExplicitUpdate = false;
-
   final List<NotificationModel> _items = [];
+  StreamSubscription<User?>? _authSub;
+  StreamSubscription<List<NotificationModel>>? _subscription;
 
   NotificationService() {
-    _syncReadState();
+    _watchAuthAndNotifications();
   }
 
   List<NotificationModel> get items => List.unmodifiable(_items);
 
+  void _watchAuthAndNotifications() {
+    _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (user == null) {
+        _subscription?.cancel();
+        _subscription = null;
+        _items.clear();
+        hasUnread.value = false;
+        return;
+      }
+      _listenToAdminNotifications();
+    });
+  }
+
+  void _listenToAdminNotifications() {
+    if (!Get.isRegistered<FirestoreService>()) return;
+    _subscription?.cancel();
+    _subscription = Get.find<FirestoreService>()
+        .watchNotifications()
+        .listen((remoteItems) async {
+      _items
+        ..clear()
+        ..addAll(remoteItems);
+      await _syncReadState();
+    }, onError: (_) {});
+  }
+
   Future<void> _syncReadState() async {
     final prefs = await SharedPreferences.getInstance();
-    if (_hasExplicitUpdate) return;
     final readIds = (prefs.getStringList(_readIdsKey) ?? const []).toSet();
     for (var i = 0; i < _items.length; i++) {
       if (readIds.contains(_items[i].id)) {
@@ -31,7 +61,10 @@ class NotificationService {
   }
 
   Future<void> markAllAsRead() async {
-    _hasExplicitUpdate = true;
+    final unreadIds = _items
+        .where((item) => !item.isRead)
+        .map((item) => item.id)
+        .toList();
     for (var i = 0; i < _items.length; i++) {
       _items[i] = _items[i].copyWith(isRead: true);
     }
@@ -41,13 +74,24 @@ class NotificationService {
       _readIdsKey,
       _items.map((item) => item.id).toList(),
     );
+    if (unreadIds.isNotEmpty && Get.isRegistered<FirestoreService>()) {
+      try {
+        await Get.find<FirestoreService>().markNotificationsAsRead(unreadIds);
+      } on Exception {
+        // Local read state is already saved if offline.
+      }
+    }
   }
 
   void addNotification(NotificationModel item) {
-    _hasExplicitUpdate = true;
     _items.insert(0, item);
     if (!item.isRead) {
       hasUnread.value = true;
     }
+  }
+
+  void dispose() {
+    _authSub?.cancel();
+    _subscription?.cancel();
   }
 }
