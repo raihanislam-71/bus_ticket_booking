@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "349296722915",
+    "project_id": "bus-ticket-booking-63be9",
+    "storage_bucket": "bus-ticket-booking-63be9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:349296722915:android:7b7bf689a484692557d6d6",
+        "android_client_info": {
+          "package_name": "com.example.bus_ticket_booking"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBk3MM2lVRNdMXENmbnnxdmBSMnWnUYOkE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
