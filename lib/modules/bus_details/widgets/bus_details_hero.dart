@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
+import '../../../core/widgets/cloudinary_image.dart';
 
 class BusDetailsHero extends StatelessWidget {
   const BusDetailsHero({
@@ -21,7 +22,7 @@ class BusDetailsHero extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.asset(imagePath, fit: BoxFit.cover),
+          AppBusImage(imagePath: imagePath, fit: BoxFit.cover),
           const DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(

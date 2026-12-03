@@ -14,8 +14,14 @@ import '../models/user_profile_model.dart';
 /// Controller managing user profile, theme mode, language, and navigation.
 class ProfileController extends GetxController {
   final AppSettingsService _settingsService = Get.find<AppSettingsService>();
-  final CloudinaryService _cloudinaryService = Get.find<CloudinaryService>();
-  final FirebaseAuthService _authService = Get.find<FirebaseAuthService>();
+  CloudinaryService get _cloudinaryService =>
+      Get.isRegistered<CloudinaryService>()
+          ? Get.find<CloudinaryService>()
+          : CloudinaryService();
+  FirebaseAuthService? get _authService =>
+      Get.isRegistered<FirebaseAuthService>()
+          ? Get.find<FirebaseAuthService>()
+          : null;
 
   UserProfileModel profile = const UserProfileModel(
     name: AppSettingsService.defaultName,
@@ -32,9 +38,9 @@ class ProfileController extends GetxController {
   }
 
   Future<void> loadSettings() async {
-    final currentUser = _authService.currentUser;
+    final currentUser = _authService?.currentUser;
     if (currentUser != null) {
-      await _authService.syncProfileToLocal(currentUser.uid);
+      await _authService?.syncProfileToLocal(currentUser.uid);
     }
     final savedProfile = await _settingsService.getUserProfile();
     profile = UserProfileModel(
@@ -64,7 +70,7 @@ class ProfileController extends GetxController {
       final imageUrl = await _cloudinaryService.uploadImage(picked);
       profile = profile.copyWith(photoPath: imageUrl);
       await _settingsService.saveUserPhoto(imageUrl);
-      await _authService.updateUserDocument(photoUrl: imageUrl);
+      await _authService?.updateUserDocument(photoUrl: imageUrl);
       AppSnackbar.success('success'.tr, 'photo_updated'.tr);
     } on Exception {
       AppSnackbar.error('profile_photo'.tr, 'photo_pick_failed'.tr);
@@ -95,7 +101,7 @@ class ProfileController extends GetxController {
       name: profile.name,
       phone: profile.phone,
     );
-    await _authService.updateUserDocument(
+    await _authService?.updateUserDocument(
       name: profile.name,
       phone: profile.phone,
     );
@@ -141,7 +147,7 @@ class ProfileController extends GetxController {
   }
 
   Future<void> logout() async {
-    await _authService.signOut();
+    await _authService?.signOut();
     Get.offAllNamed('/login');
   }
 
