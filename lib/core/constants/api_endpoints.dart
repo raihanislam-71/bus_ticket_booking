@@ -2,5 +2,10 @@
 abstract final class ApiEndpoints {
   static const String baseUrl = 'https://api.raibus.example.com/v1';
   static const String firebaseCollectionUsers = 'users';
+  static const String firebaseCollectionBuses = 'buses';
+  static const String firebaseCollectionReviews = 'reviews';
   static const String firebaseCollectionBookings = 'bookings';
+  static const String firebaseCollectionTripSeats = 'trip_seats';
+  static const String firebaseCollectionNotifications = 'notifications';
+  static const String firebaseCollectionCoupons = 'coupons';
 }
