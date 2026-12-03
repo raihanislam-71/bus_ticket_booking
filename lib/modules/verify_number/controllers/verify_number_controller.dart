@@ -1,21 +1,29 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../models/verify_number_model.dart';
 
-/// Controller managing 4-digit OTP input, focus flow, and resend countdown.
+/// Controller managing 6-digit Firebase Phone OTP input and verification.
 class VerifyNumberController extends GetxController {
+  final FirebaseAuthService _authService = Get.find<FirebaseAuthService>();
+
   late final VerifyNumberModel config;
   late final List<TextEditingController> digitControllers;
   late final List<FocusNode> focusNodes;
 
   Timer? _countdownTimer;
-  int remainingSeconds = 30;
+  int remainingSeconds = 60;
   bool isLoading = false;
-  String source = 'forgot_password';
+  String source = 'login';
+  String verificationId = '';
+  int? resendToken;
+  String? fullName;
+  String? email;
 
   @override
   void onInit() {
@@ -24,7 +32,11 @@ class VerifyNumberController extends GetxController {
     if (Get.arguments is Map) {
       final args = Get.arguments as Map;
       argPhone = args['phone']?.toString().trim() ?? '';
-      source = args['source']?.toString().trim() ?? 'forgot_password';
+      source = args['source']?.toString().trim() ?? 'login';
+      verificationId = args['verificationId']?.toString().trim() ?? '';
+      resendToken = args['resendToken'] as int?;
+      fullName = args['name']?.toString().trim();
+      email = args['email']?.toString().trim();
     } else if (Get.arguments is String) {
       argPhone = (Get.arguments as String).trim();
     }
@@ -68,9 +80,27 @@ class VerifyNumberController extends GetxController {
     update();
   }
 
-  void resendCode() {
-    if (remainingSeconds > 0) return;
+  Future<void> resendCode() async {
+    if (remainingSeconds > 0 || config.phoneNumber.isEmpty) return;
     _startCountdown();
+    await _authService.sendPhoneOtp(
+      phone: config.phoneNumber,
+      resendToken: resendToken,
+      onCodeSent: (newId, newToken) {
+        verificationId = newId;
+        resendToken = newToken;
+        AppSnackbar.success('send_otp'.tr, 'otp_sent_msg'.tr);
+      },
+      onAutoVerified: (credential) async {
+        await _authService.signInWithPhoneCredential(
+          credential: credential,
+          fullName: fullName,
+          phone: config.phoneNumber,
+        );
+        Get.offAllNamed('/home');
+      },
+      onError: (msg) => AppSnackbar.error('auth_error'.tr, msg),
+    );
   }
 
   String get otpCode => digitControllers.map((c) => c.text).join();
@@ -82,7 +112,7 @@ class VerifyNumberController extends GetxController {
     update();
   }
 
-  void submitVerify() {
+  Future<void> submitVerify() async {
     if (otpCode.length < config.otpLength) {
       AppSnackbar.error(
         'incomplete_code'.tr,
@@ -90,25 +120,41 @@ class VerifyNumberController extends GetxController {
       );
       return;
     }
-
-    isLoading = true;
-    update();
-    debugPrint('Verifying OTP $otpCode for ${config.phoneNumber}');
-
-    clearOtp();
-    isLoading = false;
-    update();
-
-    if (source == 'register') {
-      Get.offAllNamed('/login');
-      AppSnackbar.success(
-        'account_verified'.tr,
-        'account_verified_msg'.tr,
-      );
+    if (verificationId.isEmpty) {
+      AppSnackbar.error('auth_error'.tr, 'resend_code'.tr);
       return;
     }
 
-    Get.toNamed('/reset-password');
+    isLoading = true;
+    update();
+
+    try {
+      await _authService.verifyOtpAndSignIn(
+        verificationId: verificationId,
+        smsCode: otpCode,
+        fullName: fullName,
+        phone: config.phoneNumber,
+        email: email,
+      );
+      clearOtp();
+      isLoading = false;
+      update();
+
+      if (source == 'forgot_password') {
+        Get.toNamed('/reset-password');
+        return;
+      }
+      Get.offAllNamed('/home');
+      AppSnackbar.success('welcome_title'.tr, 'login_success'.tr);
+    } on FirebaseAuthException catch (e) {
+      isLoading = false;
+      update();
+      AppSnackbar.error('auth_error'.tr, e.message ?? 'Invalid OTP');
+    } on Exception catch (e) {
+      isLoading = false;
+      update();
+      AppSnackbar.error('auth_error'.tr, e.toString());
+    }
   }
 
   @override

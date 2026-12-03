@@ -1,12 +1,14 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/app_validators.dart';
-import '../models/login_request_model.dart';
 
-/// Controller managing login form state, validation, and actions.
+/// Controller managing login form state, validation, and Phone OTP login.
 class LoginController extends GetxController {
+  final FirebaseAuthService _authService = Get.find<FirebaseAuthService>();
+
   late TextEditingController phoneController;
   late TextEditingController passwordController;
   late GlobalKey<FormState> formKey;
@@ -20,8 +22,6 @@ class LoginController extends GetxController {
     phoneController = TextEditingController();
     passwordController = TextEditingController();
     formKey = GlobalKey<FormState>();
-    obscurePassword = true;
-    isLoading = false;
   }
 
   void togglePasswordVisibility() {
@@ -30,7 +30,6 @@ class LoginController extends GetxController {
   }
 
   String? validatePhone(String? value) => AppValidators.validateBdPhone(value);
-
   String? validatePassword(String? value) =>
       AppValidators.validatePassword(value);
 
@@ -42,24 +41,53 @@ class LoginController extends GetxController {
     update();
   }
 
-  void submitLogin() {
+  Future<void> submitLogin() async {
     if (!(formKey.currentState?.validate() ?? false)) return;
 
     isLoading = true;
     update();
 
-    final request = LoginRequestModel(
-      phoneNumber: phoneController.text.trim(),
-      password: passwordController.text,
-    );
-    debugPrint('Login payload: ${request.toJson()}');
-
-    clearFields();
-    isLoading = false;
-    update();
-
-    Get.offAllNamed('/home');
-    AppSnackbar.success('welcome_title'.tr, 'login_success'.tr);
+    final phone = phoneController.text.trim();
+    try {
+      await _authService.sendPhoneOtp(
+        phone: phone,
+        onCodeSent: (verificationId, resendToken) {
+          clearFields();
+          isLoading = false;
+          update();
+          Get.toNamed(
+            '/verify-number',
+            arguments: {
+              'phone': phone,
+              'verificationId': verificationId,
+              'resendToken': resendToken,
+              'source': 'login',
+            },
+          );
+          AppSnackbar.success('send_otp'.tr, 'otp_sent_msg'.tr);
+        },
+        onAutoVerified: (credential) async {
+          await _authService.signInWithPhoneCredential(
+            credential: credential,
+            phone: phone,
+          );
+          clearFields();
+          isLoading = false;
+          update();
+          Get.offAllNamed('/home');
+          AppSnackbar.success('welcome_title'.tr, 'login_success'.tr);
+        },
+        onError: (message) {
+          isLoading = false;
+          update();
+          AppSnackbar.error('auth_error'.tr, message);
+        },
+      );
+    } on Exception catch (e) {
+      isLoading = false;
+      update();
+      AppSnackbar.error('auth_error'.tr, e.toString());
+    }
   }
 
   @override

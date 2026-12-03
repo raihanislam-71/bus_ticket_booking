@@ -64,8 +64,8 @@ class _OtpDigitBoxState extends State<OtpDigitBox> {
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
-      width: 58,
-      height: 62,
+      width: 44,
+      height: 54,
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),

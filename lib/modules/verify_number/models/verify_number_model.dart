@@ -2,8 +2,8 @@
 class VerifyNumberModel {
   const VerifyNumberModel({
     required this.phoneNumber,
-    this.otpLength = 4,
-    this.resendDurationSeconds = 30,
+    this.otpLength = 6,
+    this.resendDurationSeconds = 60,
   });
 
   final String phoneNumber;

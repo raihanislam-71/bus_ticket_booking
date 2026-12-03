@@ -96,7 +96,7 @@ class VerifyNumberView extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(controller.config.otpLength, (index) {
             return Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
               child: OtpDigitBox(
                 controller: controller.digitControllers[index],
                 focusNode: controller.focusNodes[index],
@@ -162,10 +162,22 @@ class VerifyNumberView extends StatelessWidget {
             borderRadius: BorderRadius.circular(28),
           ),
         ),
-        child: Text(
-          'verify'.tr,
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-        ),
+        child: controller.isLoading
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: AppColors.white,
+                ),
+              )
+            : Text(
+                'verify'.tr,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
       ),
     );
   }

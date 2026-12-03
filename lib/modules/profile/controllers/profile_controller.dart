@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/services/app_settings_service.dart';
 import '../../../core/services/cloudinary_service.dart';
+import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/utils/app_navigation.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../models/user_profile_model.dart';
@@ -14,6 +15,7 @@ import '../models/user_profile_model.dart';
 class ProfileController extends GetxController {
   final AppSettingsService _settingsService = Get.find<AppSettingsService>();
   final CloudinaryService _cloudinaryService = Get.find<CloudinaryService>();
+  final FirebaseAuthService _authService = Get.find<FirebaseAuthService>();
 
   UserProfileModel profile = const UserProfileModel(
     name: AppSettingsService.defaultName,
@@ -30,6 +32,10 @@ class ProfileController extends GetxController {
   }
 
   Future<void> loadSettings() async {
+    final currentUser = _authService.currentUser;
+    if (currentUser != null) {
+      await _authService.syncProfileToLocal(currentUser.uid);
+    }
     final savedProfile = await _settingsService.getUserProfile();
     profile = UserProfileModel(
       name: savedProfile.name,
@@ -58,6 +64,7 @@ class ProfileController extends GetxController {
       final imageUrl = await _cloudinaryService.uploadImage(picked);
       profile = profile.copyWith(photoPath: imageUrl);
       await _settingsService.saveUserPhoto(imageUrl);
+      await _authService.updateUserDocument(photoUrl: imageUrl);
       AppSnackbar.success('success'.tr, 'photo_updated'.tr);
     } on Exception {
       AppSnackbar.error('profile_photo'.tr, 'photo_pick_failed'.tr);
@@ -85,6 +92,10 @@ class ProfileController extends GetxController {
   }) async {
     profile = profile.copyWith(name: name.trim(), phone: phone.trim());
     await _settingsService.saveUserProfile(
+      name: profile.name,
+      phone: profile.phone,
+    );
+    await _authService.updateUserDocument(
       name: profile.name,
       phone: profile.phone,
     );
@@ -129,7 +140,8 @@ class ProfileController extends GetxController {
     Get.toNamed('/help-support');
   }
 
-  void logout() {
+  Future<void> logout() async {
+    await _authService.signOut();
     Get.offAllNamed('/login');
   }
 

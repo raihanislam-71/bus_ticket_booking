@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:get/get.dart';
 
+import '../../../core/services/firebase_auth_service.dart';
 import '../models/splash_model.dart';
 
 /// Controller managing the splash screen loading progress and lifecycle.
@@ -29,7 +30,13 @@ class SplashController extends GetxController {
 
       if (currentStep >= totalSteps) {
         timer.cancel();
-        Get.offAllNamed('/login');
+        final authService = Get.find<FirebaseAuthService>();
+        if (authService.isLoggedIn) {
+          authService.syncProfileToLocal(authService.currentUser!.uid);
+          Get.offAllNamed('/home');
+        } else {
+          Get.offAllNamed('/login');
+        }
       }
     });
   }
