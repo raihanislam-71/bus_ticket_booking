@@ -24,6 +24,7 @@ class VerifyNumberController extends GetxController {
   int? resendToken;
   String? fullName;
   String? email;
+  String? password;
 
   @override
   void onInit() {
@@ -37,6 +38,7 @@ class VerifyNumberController extends GetxController {
       resendToken = args['resendToken'] as int?;
       fullName = args['name']?.toString().trim();
       email = args['email']?.toString().trim();
+      password = args['password']?.toString();
     } else if (Get.arguments is String) {
       argPhone = (Get.arguments as String).trim();
     }
@@ -135,6 +137,7 @@ class VerifyNumberController extends GetxController {
         fullName: fullName,
         phone: config.phoneNumber,
         email: email,
+        password: password,
       );
       clearOtp();
       isLoading = false;

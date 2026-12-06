@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,7 +6,7 @@ import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/app_validators.dart';
 
-/// Controller managing login form state, validation, and Phone OTP login.
+/// Controller managing Phone + Password login without CAPTCHA.
 class LoginController extends GetxController {
   final FirebaseAuthService _authService = Get.find<FirebaseAuthService>();
 
@@ -47,42 +48,20 @@ class LoginController extends GetxController {
     isLoading = true;
     update();
 
-    final phone = phoneController.text.trim();
     try {
-      await _authService.sendPhoneOtp(
-        phone: phone,
-        onCodeSent: (verificationId, resendToken) {
-          clearFields();
-          isLoading = false;
-          update();
-          Get.toNamed(
-            '/verify-number',
-            arguments: {
-              'phone': phone,
-              'verificationId': verificationId,
-              'resendToken': resendToken,
-              'source': 'login',
-            },
-          );
-          AppSnackbar.success('send_otp'.tr, 'otp_sent_msg'.tr);
-        },
-        onAutoVerified: (credential) async {
-          await _authService.signInWithPhoneCredential(
-            credential: credential,
-            phone: phone,
-          );
-          clearFields();
-          isLoading = false;
-          update();
-          Get.offAllNamed('/home');
-          AppSnackbar.success('welcome_title'.tr, 'login_success'.tr);
-        },
-        onError: (message) {
-          isLoading = false;
-          update();
-          AppSnackbar.error('auth_error'.tr, message);
-        },
+      await _authService.signInWithPhonePassword(
+        phone: phoneController.text.trim(),
+        password: passwordController.text,
       );
+      clearFields();
+      isLoading = false;
+      update();
+      Get.offAllNamed('/home');
+      AppSnackbar.success('welcome_title'.tr, 'login_success'.tr);
+    } on FirebaseAuthException catch (e) {
+      isLoading = false;
+      update();
+      AppSnackbar.error('auth_error'.tr, e.message ?? 'login_failed'.tr);
     } on Exception catch (e) {
       isLoading = false;
       update();
