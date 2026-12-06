@@ -259,4 +259,8 @@ const Map<String, String> enUs = {
   'enter_all_digits': 'Please enter all @count digits',
   'account_verified': 'Account Verified',
   'account_verified_msg': 'Your account has been verified. Please login.',
+  'my_coupons': 'My Coupons',
+  'no_coupons_available': 'No coupons available right now.',
+  'coupon_copied': 'Coupon code copied.',
+  'expires_on': 'Expires',
 };

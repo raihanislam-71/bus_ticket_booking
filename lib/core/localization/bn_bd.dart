@@ -260,4 +260,8 @@ const Map<String, String> bnBd = {
   'account_verified': 'অ্যাকাউন্ট যাচাই হয়েছে',
   'account_verified_msg':
       'আপনার অ্যাকাউন্ট যাচাই হয়েছে। অনুগ্রহ করে লগইন করুন।',
+  'my_coupons': 'আমার কুপন',
+  'no_coupons_available': 'এই মুহূর্তে কোনো কুপন নেই।',
+  'coupon_copied': 'কুপন কোড কপি করা হয়েছে।',
+  'expires_on': 'মেয়াদ',
 };

@@ -18,9 +18,20 @@ service cloud.firestore {
     //   - createdAt: timestamp (required, immutable)
     //   - updatedAt: timestamp (required, == request.time)
     //
+    // Collection: admins
+    // Document ID: {uid} (matches Firebase Auth UID)
+    // Fields:
+    //   - uid: string (required, immutable, == uid)
+    //   - email: string (required, immutable, valid email <= 120 chars)
+    //   - counterName: string (required, 1..100 chars)
+    //   - role: string (required, 'main_admin' or 'sub_admin')
+    //   - isActive: bool (required)
+    //   - createdAt: timestamp (optional, immutable)
+    //   - updatedAt: timestamp (required, == request.time)
+    //
     // Collection: buses
     // Document ID: {busId}
-    // Access: Authenticated users can read; client writes denied (admin-only via Admin SDK/console).
+    // Access: Authenticated users can read; admins can write.
     //
     // Subcollection: buses/{busId}/reviews
     // Document ID: {reviewId}
@@ -65,11 +76,16 @@ service cloud.firestore {
     // Collection: notifications
     // Document ID: {notificationId}
     // Access: Authenticated users can read and append their own UID to `readBy`;
-    //         create/delete denied from client (admin-only via Admin SDK/console).
+    //         admins can write.
     //
     // Collection: coupons
     // Document ID: {couponId}
-    // Access: Authenticated users can read; client writes denied (admin-only via Admin SDK/console).
+    // Access: Authenticated users can read; admins can write.
+    //
+    // Collection: settings
+    // Document ID: {settingId} (e.g., payment_methods, support)
+    // Access: Publicly readable (unauthenticated read explicitly requested for app config);
+    //         admins can write.
     //
     // ===============================================================
 
@@ -87,6 +103,20 @@ service cloud.firestore {
 
     function isDocOwner() {
       return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isActive == true &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['main_admin', 'sub_admin'];
+    }
+
+    function isMainAdmin() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.isActive == true &&
+        get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'main_admin';
     }
 
     function hasRequiredFields(fields) {
@@ -134,6 +164,25 @@ service cloud.firestore {
              (!('photoUrl' in data) || data.photoUrl == null || isValidUrl(data.photoUrl)) &&
              data.role == 'user' &&
              data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidAdmin(data, uid) {
+      return hasOnlyAllowedFields([
+               'uid', 'email', 'counterName', 'role',
+               'isActive', 'createdAt', 'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'uid', 'email', 'counterName', 'role',
+               'isActive', 'updatedAt'
+             ]) &&
+             data.uid is string && data.uid == uid &&
+             isValidEmail(data.email) &&
+             validString(data.counterName, 1, 100) &&
+             data.role in ['main_admin', 'sub_admin'] &&
+             data.isActive is bool &&
+             (!('createdAt' in data) || data.createdAt is timestamp) &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
     }
@@ -236,20 +285,37 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Buses: authenticated users can read; writes denied from client (admin-only).
+    // Admins: self or active admins can read; main admin can create/update/delete,
+    // plus one-time initial bootstrap create for owner UID when doc does not exist
+    // (with schema validation and immutable uid/email/createdAt on update).
+    match /admins/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow create: if (isMainAdmin() ||
+                        (isOwner(uid) &&
+                         uid == 'eAqWQDnd5yclAfRsA41YfuhKDv83' &&
+                         !exists(/databases/$(database)/documents/admins/$(uid)))) &&
+                       isValidAdmin(request.resource.data, uid);
+      allow update: if isMainAdmin() &&
+                       isValidAdmin(request.resource.data, uid) &&
+                       areImmutableFieldsUnchanged(['uid', 'email', 'createdAt']);
+      allow delete: if isMainAdmin();
+    }
+
+    // Buses: authenticated users can read; admins can write.
     match /buses/{busId} {
       allow read: if isAuthenticated();
-      allow write: if false;
+      allow write: if isAdmin();
 
-      // Bus reviews: authenticated users can read and create own review.
+      // Bus reviews: authenticated users can read and create own review; admins can delete.
       match /reviews/{reviewId} {
         allow read: if isAuthenticated();
         allow create: if isAuthenticated() && isValidReview(request.resource.data);
-        allow update, delete: if false;
+        allow update: if false;
+        allow delete: if isAdmin();
       }
     }
 
-    // Trip seats: authenticated users can read and create/append seats only.
+    // Trip seats: authenticated users can read and create/append seats; admins can write.
     match /trip_seats/{tripKey} {
       allow read: if isAuthenticated();
       allow create: if isAuthenticated() && isValidTripSeats(request.resource.data, tripKey);
@@ -258,28 +324,36 @@ service cloud.firestore {
                        areImmutableFieldsUnchanged(['busId', 'travelDate']) &&
                        request.resource.data.bookedSeats.hasAll(resource.data.bookedSeats) &&
                        request.resource.data.bookedSeats.size() >= resource.data.bookedSeats.size();
-      allow delete: if false;
+      allow write: if isAdmin();
     }
 
-    // Bookings: user can read/delete only their own bookings, and create own valid bookings.
+    // Bookings: user can read/delete only their own bookings and create own valid bookings;
+    // admins can read and write all bookings.
     match /bookings/{bookingId} {
-      allow read: if isDocOwner();
+      allow read: if isDocOwner() || isAdmin();
       allow create: if isAuthenticated() && isValidBooking(request.resource.data, bookingId);
-      allow update: if false;
+      allow write: if isAdmin();
       allow delete: if isDocOwner();
     }
 
-    // Notifications: authenticated users can read and mark as read via `readBy`.
+    // Notifications: authenticated users can read and mark as read via `readBy`;
+    // admins can write.
     match /notifications/{notificationId} {
       allow read: if isAuthenticated();
       allow update: if isAuthenticated() && isValidNotificationReadUpdate();
-      allow create, delete: if false;
+      allow write: if isAdmin();
     }
 
-    // Coupons: authenticated users can read; writes denied from client (admin-only).
+    // Coupons: authenticated users can read; admins can write.
     match /coupons/{couponId} {
       allow read: if isAuthenticated();
-      allow write: if false;
+      allow write: if isAdmin();
+    }
+
+    // Settings: payment methods, support info, etc.
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }
