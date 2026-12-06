@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -46,49 +47,64 @@ class HelpSupportView extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 520),
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(20),
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(
-                color: cardColor,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: borderColor),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'support_title'.tr,
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w800,
-                      color: titleColor,
-                    ),
+            child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('settings')
+                  .doc('support')
+                  .snapshots(),
+              builder: (context, snapshot) {
+                final data = snapshot.data?.data();
+                final phone = (data?['hotline'] as String?)?.isNotEmpty == true
+                    ? data!['hotline'] as String
+                    : 'support_phone'.tr;
+                final email = (data?['email'] as String?)?.isNotEmpty == true
+                    ? data!['email'] as String
+                    : 'support_email'.tr;
+                return Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: cardColor,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: borderColor),
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'support_subtitle'.tr,
-                    style: TextStyle(fontSize: 14, color: mutedColor),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'support_title'.tr,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                          color: titleColor,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'support_subtitle'.tr,
+                        style: TextStyle(fontSize: 14, color: mutedColor),
+                      ),
+                      const SizedBox(height: 20),
+                      _SupportRow(
+                        icon: Icons.phone_outlined,
+                        text: phone,
+                        titleColor: titleColor,
+                      ),
+                      Divider(height: 24, color: borderColor),
+                      _SupportRow(
+                        icon: Icons.email_outlined,
+                        text: email,
+                        titleColor: titleColor,
+                      ),
+                      Divider(height: 24, color: borderColor),
+                      _SupportRow(
+                        icon: Icons.access_time_rounded,
+                        text: 'support_hours'.tr,
+                        titleColor: titleColor,
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 20),
-                  _SupportRow(
-                    icon: Icons.phone_outlined,
-                    text: 'support_phone'.tr,
-                    titleColor: titleColor,
-                  ),
-                  Divider(height: 24, color: borderColor),
-                  _SupportRow(
-                    icon: Icons.email_outlined,
-                    text: 'support_email'.tr,
-                    titleColor: titleColor,
-                  ),
-                  Divider(height: 24, color: borderColor),
-                  _SupportRow(
-                    icon: Icons.access_time_rounded,
-                    text: 'support_hours'.tr,
-                    titleColor: titleColor,
-                  ),
-                ],
-              ),
+                );
+              },
             ),
           ),
         ),

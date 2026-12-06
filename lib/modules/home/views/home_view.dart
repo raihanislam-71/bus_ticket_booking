@@ -96,38 +96,84 @@ class HomeView extends StatelessWidget {
                   ],
                   flexibleSpace: FlexibleSpaceBar(
                     collapseMode: CollapseMode.parallax,
-                    background: _buildBannerWithSearch(
-                      controller,
-                      bannerHeight,
-                      bgColor,
+                    background: HomeHeroBanner(bannerHeight: bannerHeight + 28),
+                  ),
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(68),
+                    child: SizedBox(
+                      height: 68,
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: 0,
+                            right: 0,
+                            top: 26,
+                            bottom: 0,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: bgColor,
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(24),
+                                ),
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                            child: HomeSearchBar(
+                              controller: controller.searchController,
+                              onChanged: controller.onSearchChanged,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
                 SliverPadding(
                   padding: const EdgeInsets.only(top: 22, bottom: 24),
-                  sliver: SliverList.list(
-                    children: [
-                      BusSectionList(
-                        title: 'all_buses'.tr,
-                        buses: controller.visibleBuses,
-                        onSeeAllTap: () => _openAvailableBuses('All'),
-                        onBusTap: _showBusInfo,
-                      ),
-                      const SizedBox(height: 22),
-                      BusSectionList(
-                        title: 'ac'.tr,
-                        buses: controller.busesByCategory('AC'),
-                        onSeeAllTap: () => _openAvailableBuses('AC'),
-                        onBusTap: _showBusInfo,
-                      ),
-                      const SizedBox(height: 22),
-                      BusSectionList(
-                        title: 'non_ac'.tr,
-                        buses: controller.busesByCategory('Non AC'),
-                        onSeeAllTap: () => _openAvailableBuses('Non AC'),
-                        onBusTap: _showBusInfo,
-                      ),
-                      const SizedBox(height: 22),
+                  sliver: controller.isLoading && controller.allBuses.isEmpty
+                      ? const SliverFillRemaining(
+                          hasScrollBody: false,
+                          child: Center(child: CircularProgressIndicator()),
+                        )
+                      : controller.allBuses.isEmpty
+                          ? SliverFillRemaining(
+                              hasScrollBody: false,
+                              child: Center(
+                                child: Text(
+                                  'no_buses_available'.tr,
+                                  style: AppTextStyles.bodyMuted(
+                                    fontSize: 14,
+                                    color: AppTheme.mutedColor(context),
+                                  ),
+                                ),
+                              ),
+                            )
+                          : SliverList.list(
+                              children: [
+                                BusSectionList(
+                                  title: 'all_buses'.tr,
+                                  buses: controller.visibleBuses,
+                                  onSeeAllTap: () => _openAvailableBuses('All'),
+                                  onBusTap: _showBusInfo,
+                                ),
+                                const SizedBox(height: 22),
+                                BusSectionList(
+                                  title: 'ac'.tr,
+                                  buses: controller.busesByCategory('AC'),
+                                  onSeeAllTap: () => _openAvailableBuses('AC'),
+                                  onBusTap: _showBusInfo,
+                                ),
+                                const SizedBox(height: 22),
+                                BusSectionList(
+                                  title: 'non_ac'.tr,
+                                  buses: controller.busesByCategory('Non AC'),
+                                  onSeeAllTap: () =>
+                                      _openAvailableBuses('Non AC'),
+                                  onBusTap: _showBusInfo,
+                                ),
+                                const SizedBox(height: 22),
                       BusSectionList(
                         title: 'ac_sleeper'.tr,
                         buses: controller.busesByCategory('AC Sleeper'),
@@ -142,46 +188,6 @@ class HomeView extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-
-  Widget _buildBannerWithSearch(
-    HomeController controller,
-    double bannerHeight,
-    Color bgColor,
-  ) {
-    return SizedBox(
-      height: bannerHeight + 28,
-      child: Stack(
-        clipBehavior: Clip.none,
-        children: [
-          HomeHeroBanner(
-            bannerHeight: bannerHeight + 20,
-          ),
-          Positioned(
-            left: 0,
-            right: 0,
-            top: bannerHeight,
-            bottom: 0,
-            child: Container(
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius:
-                    const BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-            ),
-          ),
-          Positioned(
-            left: 20,
-            right: 20,
-            bottom: 0,
-            child: HomeSearchBar(
-              controller: controller.searchController,
-              onChanged: controller.onSearchChanged,
-            ),
-          ),
-        ],
-      ),
     );
   }
 

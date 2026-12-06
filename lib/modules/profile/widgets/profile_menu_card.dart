@@ -64,6 +64,12 @@ class ProfileMenuCard extends StatelessWidget {
           ),
           Divider(height: 1, indent: 52, color: dividerColor),
           ProfileMenuItem(
+            icon: Icons.local_offer_outlined,
+            title: 'my_coupons'.tr,
+            onTap: controller.openCoupons,
+          ),
+          Divider(height: 1, indent: 52, color: dividerColor),
+          ProfileMenuItem(
             icon: Icons.dark_mode_outlined,
             title: 'dark_mode'.tr,
             trailingText: controller.themeModeLabelKey.tr,
