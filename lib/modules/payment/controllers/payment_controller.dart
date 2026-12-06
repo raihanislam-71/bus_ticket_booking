@@ -76,14 +76,6 @@ class PaymentController extends GetxController {
       matched = null;
     }
 
-    if (matched == null && code == demoCouponCode) {
-      matched = (
-        code: demoCouponCode,
-        discountType: 'percent',
-        discountValue: couponDiscountPercent,
-      );
-    }
-
     if (matched == null) {
       update();
       AppSnackbar.error('invalid_coupon'.tr, 'enter_valid_coupon'.tr);

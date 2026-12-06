@@ -11,36 +11,7 @@ class BusReviewsController extends GetxController {
   late final BusModel bus;
   ReviewSort selectedSort = ReviewSort.mostRecent;
 
-  final List<BusReview> _reviews = [
-    BusReview(
-      name: 'Aisha Rahman',
-      rating: 5,
-      date: DateTime(2026, 3, 12),
-      comment:
-          'The sleeper seats were clean and very comfortable. The AC worked well, and the overnight ride to Chattogram was smooth.',
-    ),
-    BusReview(
-      name: 'Omar Khan',
-      rating: 4,
-      date: DateTime(2026, 3, 8),
-      comment:
-          'Comfortable seats and a helpful crew. Boarding was a little late, but the journey itself was pleasant.',
-    ),
-    BusReview(
-      name: 'Priya Sengupta',
-      rating: 5,
-      date: DateTime(2026, 3, 2),
-      comment:
-          'Perfect for an overnight trip. The coach was tidy, the AC was comfortable and I arrived feeling well rested.',
-    ),
-    BusReview(
-      name: 'Rafiq Hasan',
-      rating: 5,
-      date: DateTime(2026, 2, 24),
-      comment:
-          'A smooth journey with friendly staff. I would happily travel with this bus again.',
-    ),
-  ];
+  final List<BusReview> _reviews = [];
 
   @override
   void onInit() {

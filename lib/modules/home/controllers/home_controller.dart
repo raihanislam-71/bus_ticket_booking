@@ -1,37 +1,48 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/localization/app_translator.dart';
 import '../../../core/services/firestore_service.dart';
 import '../../bookings/controllers/bookings_controller.dart';
-import '../models/bus_fallback_data.dart';
 import '../models/bus_model.dart';
 
-/// Controller managing home screen state, search, and categorized bus lists.
+/// Controller managing home screen state, search, and live Firestore buses.
 class HomeController extends GetxController {
   late TextEditingController searchController;
 
   int selectedNavIndex = 0;
   String searchQuery = '';
-  List<BusModel> allBuses = List<BusModel>.of(BusFallbackData.buses);
+  bool isLoading = true;
+  List<BusModel> allBuses = [];
+  StreamSubscription<List<BusModel>>? _busesSub;
 
   @override
   void onInit() {
     super.onInit();
     searchController = TextEditingController();
-    loadBuses();
+    _listenToBuses();
   }
 
-  Future<void> loadBuses() async {
-    try {
-      final remote = await Get.find<FirestoreService>().fetchActiveBuses();
-      if (remote.isNotEmpty) {
-        allBuses = remote;
-        update();
-      }
-    } on Exception {
-      // Keep fallback buses if Firestore is empty or offline.
+  void _listenToBuses() {
+    if (!Get.isRegistered<FirestoreService>()) {
+      isLoading = false;
+      update();
+      return;
     }
+    _busesSub = Get.find<FirestoreService>().watchActiveBuses().listen(
+      (remote) {
+        allBuses = remote;
+        isLoading = false;
+        update();
+      },
+      onError: (_) {
+        allBuses = [];
+        isLoading = false;
+        update();
+      },
+    );
   }
 
   List<BusModel> get visibleBuses => _filterByQuery(allBuses);
@@ -73,6 +84,7 @@ class HomeController extends GetxController {
 
   @override
   void onClose() {
+    _busesSub?.cancel();
     searchController.dispose();
     super.onClose();
   }

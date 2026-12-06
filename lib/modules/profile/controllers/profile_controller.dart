@@ -142,6 +142,10 @@ class ProfileController extends GetxController {
     Get.toNamed('/bookings');
   }
 
+  void openCoupons() {
+    Get.toNamed('/coupons');
+  }
+
   void openHelpSupport() {
     Get.toNamed('/help-support');
   }

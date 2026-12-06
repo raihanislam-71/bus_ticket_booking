@@ -26,11 +26,8 @@ class BookingsController extends GetxController {
       final storage = Get.find<BookingStorageService>();
       final firestore = Get.find<FirestoreService>();
       await storage.clearNewBooking();
-      final remoteTickets = firestore.currentUid != null
+      final loaded = firestore.currentUid != null
           ? await firestore.fetchUserBookings()
-          : const <BookedTicket>[];
-      final loaded = remoteTickets.isNotEmpty
-          ? remoteTickets
           : await storage.getTickets();
       tickets
         ..clear()
