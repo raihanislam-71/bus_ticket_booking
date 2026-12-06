@@ -39,6 +39,15 @@ class FirestoreService {
         .toList();
   }
 
+  /// Streams active buses published by admin in real time.
+  Stream<List<BusModel>> watchActiveBuses() {
+    return _busesRef.where('isActive', isEqualTo: true).snapshots().map(
+      (snap) => snap.docs
+          .map((doc) => BusModel.fromFirestore(doc.id, doc.data()))
+          .toList(),
+    );
+  }
+
   /// Fetches already-booked seat numbers from `trip_seats/{busId}_{travelDate}`.
   Future<Set<int>> fetchBookedSeats(String busId, String travelDate) async {
     final doc = await _tripSeatsRef.doc('${busId}_$travelDate').get();
@@ -202,5 +211,28 @@ class FirestoreService {
       discountType: (data['discountType'] as String?) ?? 'percent',
       discountValue: (data['discountValue'] as num?)?.toInt() ?? 0,
     );
+  }
+
+  /// Fetches all active, non-expired coupons from Firestore `coupons`.
+  Future<List<({String code, String discountType, int discountValue, DateTime? expiresAt})>>
+      fetchActiveCoupons() async {
+    final snap = await _couponsRef.where('isActive', isEqualTo: true).get();
+    final now = DateTime.now();
+    final items = <({String code, String discountType, int discountValue, DateTime? expiresAt})>[];
+    for (final doc in snap.docs) {
+      final data = doc.data();
+      final rawExp = data['expiresAt'];
+      final expiresAt = rawExp is Timestamp ? rawExp.toDate() : null;
+      if (expiresAt != null && expiresAt.isBefore(now)) continue;
+      final code = (data['code'] as String?) ?? doc.id;
+      if (code.trim().isEmpty) continue;
+      items.add((
+        code: code.trim().toUpperCase(),
+        discountType: (data['discountType'] as String?) ?? 'percent',
+        discountValue: (data['discountValue'] as num?)?.toInt() ?? 0,
+        expiresAt: expiresAt,
+      ));
+    }
+    return items;
   }
 }

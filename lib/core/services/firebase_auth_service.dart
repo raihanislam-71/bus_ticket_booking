@@ -24,6 +24,48 @@ class FirebaseAuthService {
     return '+880$cleaned';
   }
 
+  /// Deterministic Firebase Auth email for password login via phone number.
+  static String phoneToAuthEmail(String phone) {
+    final normalized = normalizeBdPhone(phone).replaceAll('+', '');
+    return '$normalized@raibus.app';
+  }
+
+  /// Registers a regular user with phone + password (no CAPTCHA).
+  Future<UserCredential> registerWithPhonePassword({
+    required String name,
+    required String phone,
+    required String email,
+    required String password,
+  }) async {
+    final result = await _auth.createUserWithEmailAndPassword(
+      email: phoneToAuthEmail(phone),
+      password: password,
+    );
+    final user = result.user;
+    if (user != null) {
+      await user.updateDisplayName(name.trim());
+      await _ensureUserDocument(
+        user: user,
+        name: name.trim(),
+        phone: normalizeBdPhone(phone),
+        email: email.trim(),
+      );
+      await syncProfileToLocal(user.uid);
+    }
+    return result;
+  }
+
+  /// Signs in with phone number and password (no CAPTCHA).
+  Future<UserCredential> signInWithPhonePassword({
+    required String phone,
+    required String password,
+  }) async {
+    return signInWithEmail(
+      email: phoneToAuthEmail(phone),
+      password: password,
+    );
+  }
+
   /// Sends a 6-digit SMS OTP using Firebase Phone Authentication.
   Future<void> sendPhoneOtp({
     required String phone,
@@ -50,6 +92,7 @@ class FirebaseAuthService {
     String? fullName,
     String? phone,
     String? email,
+    String? password,
   }) async {
     final credential = PhoneAuthProvider.credential(
       verificationId: verificationId,
@@ -60,6 +103,7 @@ class FirebaseAuthService {
       fullName: fullName,
       phone: phone,
       email: email,
+      password: password,
     );
   }
 
@@ -69,10 +113,14 @@ class FirebaseAuthService {
     String? fullName,
     String? phone,
     String? email,
+    String? password,
   }) async {
     final result = await _auth.signInWithCredential(credential);
     final user = result.user;
     if (user != null) {
+      if (password != null && password.isNotEmpty && phone != null) {
+        await _linkPhonePassword(user, phone, password);
+      }
       await _ensureUserDocument(
         user: user,
         name: fullName,
@@ -82,6 +130,39 @@ class FirebaseAuthService {
       await syncProfileToLocal(user.uid);
     }
     return result;
+  }
+
+  Future<void> _linkPhonePassword(
+    User user,
+    String phone,
+    String password,
+  ) async {
+    try {
+      final cred = EmailAuthProvider.credential(
+        email: phoneToAuthEmail(phone),
+        password: password,
+      );
+      await user.linkWithCredential(cred);
+    } on FirebaseAuthException {
+      // Ignore if email/password provider is already linked to this user.
+    }
+  }
+
+  Future<void> updatePassword(String newPassword) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'no-current-user',
+        message: 'Please login again.',
+      );
+    }
+    if ((user.email == null || user.email!.isEmpty) &&
+        user.phoneNumber != null &&
+        user.phoneNumber!.isNotEmpty) {
+      await _linkPhonePassword(user, user.phoneNumber!, newPassword);
+      return;
+    }
+    await user.updatePassword(newPassword);
   }
 
   /// Signs in with email and password (user-only app).
