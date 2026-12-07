@@ -11,11 +11,13 @@ class ProfileMenuItem extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.trailingText,
+    this.showBadge = false,
   });
 
   final IconData icon;
   final String title;
   final String? trailingText;
+  final bool showBadge;
   final VoidCallback onTap;
 
   @override
@@ -45,6 +47,17 @@ class ProfileMenuItem extends StatelessWidget {
                 ),
               ),
             ),
+            if (showBadge) ...[
+              Container(
+                width: 9,
+                height: 9,
+                decoration: const BoxDecoration(
+                  color: AppColors.dangerRed,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 8),
+            ],
             if (trailingText != null) ...[
               Text(
                 trailingText!,

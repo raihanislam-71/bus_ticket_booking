@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
+import '../../../core/services/notification_service.dart';
 import '../controllers/profile_controller.dart';
 import 'profile_menu_item.dart';
 
@@ -63,11 +64,23 @@ class ProfileMenuCard extends StatelessWidget {
             onTap: controller.openBookings,
           ),
           Divider(height: 1, indent: 52, color: dividerColor),
-          ProfileMenuItem(
-            icon: Icons.local_offer_outlined,
-            title: 'my_coupons'.tr,
-            onTap: controller.openCoupons,
-          ),
+          if (Get.isRegistered<NotificationService>())
+            ValueListenableBuilder<bool>(
+              valueListenable:
+                  Get.find<NotificationService>().hasUnreadCoupons,
+              builder: (_, hasBadge, _) => ProfileMenuItem(
+                icon: Icons.local_offer_outlined,
+                title: 'my_coupons'.tr,
+                showBadge: hasBadge,
+                onTap: controller.openCoupons,
+              ),
+            )
+          else
+            ProfileMenuItem(
+              icon: Icons.local_offer_outlined,
+              title: 'my_coupons'.tr,
+              onTap: controller.openCoupons,
+            ),
           Divider(height: 1, indent: 52, color: dividerColor),
           ProfileMenuItem(
             icon: Icons.dark_mode_outlined,

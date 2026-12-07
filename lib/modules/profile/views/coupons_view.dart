@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/services/firestore_service.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 
 typedef ActiveCoupon = ({
@@ -29,6 +30,9 @@ class _CouponsViewState extends State<CouponsView> {
   void initState() {
     super.initState();
     _couponsFuture = _loadCoupons();
+    if (Get.isRegistered<NotificationService>()) {
+      Get.find<NotificationService>().markCouponsAsSeen();
+    }
   }
 
   Future<List<ActiveCoupon>> _loadCoupons() {
