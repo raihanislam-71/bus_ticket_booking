@@ -3,9 +3,19 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../modules/bus_reviews/models/bus_review.dart';
 import '../../modules/home/models/bus_model.dart';
+import '../../modules/payment/models/payment_method.dart';
 import '../constants/api_endpoints.dart';
 import '../models/booked_ticket.dart';
 import '../models/notification_model.dart';
+
+/// Thrown when a selected seat was booked by admin or another user first.
+class SeatAlreadyBookedException implements Exception {
+  const SeatAlreadyBookedException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
 
 /// Centralized Cloud Firestore service for buses, seats, bookings, and notices.
 class FirestoreService {
@@ -24,6 +34,10 @@ class FirestoreService {
       _db.collection(ApiEndpoints.firebaseCollectionNotifications);
   CollectionReference<Map<String, dynamic>> get _couponsRef =>
       _db.collection(ApiEndpoints.firebaseCollectionCoupons);
+  CollectionReference<Map<String, dynamic>> get _usersRef =>
+      _db.collection(ApiEndpoints.firebaseCollectionUsers);
+  CollectionReference<Map<String, dynamic>> get _paymentMethodsRef =>
+      _db.collection(ApiEndpoints.firebaseCollectionPaymentMethods);
 
   static String formatTravelDate(DateTime date) {
     final y = date.year.toString().padLeft(4, '0');
@@ -59,6 +73,15 @@ class FirestoreService {
         .toSet();
   }
 
+  /// Streams booked seat numbers in real time for [busId] and [travelDate].
+  Stream<Set<int>> watchBookedSeats(String busId, String travelDate) {
+    return _tripSeatsRef.doc('${busId}_$travelDate').snapshots().map((doc) {
+      final raw = doc.data()?['bookedSeats'];
+      if (raw is! List) return <int>{};
+      return raw.whereType<num>().map((n) => n.toInt()).toSet();
+    });
+  }
+
   /// Atomically reserves seats in `trip_seats` and creates a `bookings` doc.
   Future<void> createBooking({
     required BookedTicket ticket,
@@ -86,7 +109,9 @@ class FirestoreService {
 
       final conflicts = ticket.seats.where(existing.contains).toList();
       if (conflicts.isNotEmpty) {
-        throw StateError('Seat(s) ${conflicts.join(', ')} already booked.');
+        throw SeatAlreadyBookedException(
+          'Seat(s) ${conflicts.join(', ')} already booked. Please pick another seat.',
+        );
       }
 
       final updatedSeats = {...existing, ...ticket.seats}.toList()..sort();
@@ -96,6 +121,13 @@ class FirestoreService {
         'bookedSeats': updatedSeats,
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
+
+      if (couponCode != null && couponCode.isNotEmpty) {
+        tx.update(_usersRef.doc(uid), {
+          'couponUsage.$couponCode': FieldValue.increment(1),
+          'updatedAt': FieldValue.serverTimestamp(),
+        });
+      }
 
       tx.set(bookingDocRef, {
         'bookingId': ticket.bookingId,
@@ -190,7 +222,16 @@ class FirestoreService {
     await batch.commit();
   }
 
-  /// Validates an active, non-expired coupon from Firestore `coupons`.
+  Future<Map<String, int>> _fetchUserCouponUsage() async {
+    final uid = currentUid;
+    if (uid == null) return const {};
+    final snap = await _usersRef.doc(uid).get();
+    final raw = snap.data()?['couponUsage'];
+    if (raw is! Map) return const {};
+    return raw.map((k, v) => MapEntry('$k', (v as num?)?.toInt() ?? 0));
+  }
+
+  /// Validates an active, non-expired coupon respecting per-user usage limit.
   Future<({String code, String discountType, int discountValue})?>
       fetchActiveCoupon(String code) async {
     final normalized = code.trim().toUpperCase();
@@ -206,6 +247,15 @@ class FirestoreService {
     if (expiresAt is Timestamp && expiresAt.toDate().isBefore(DateTime.now())) {
       return null;
     }
+    final perUserLimit = ((data['perUserLimit'] ??
+                data['userLimit'] ??
+                data['maxUsesPerUser']) as num?)
+            ?.toInt() ??
+        0;
+    if (perUserLimit > 0) {
+      final usage = await _fetchUserCouponUsage();
+      if ((usage[normalized] ?? 0) >= perUserLimit) return null;
+    }
     return (
       code: (data['code'] as String?) ?? normalized,
       discountType: (data['discountType'] as String?) ?? 'percent',
@@ -213,26 +263,67 @@ class FirestoreService {
     );
   }
 
-  /// Fetches all active, non-expired coupons from Firestore `coupons`.
+  /// Fetches all active, non-expired, unused coupons from Firestore `coupons`.
   Future<List<({String code, String discountType, int discountValue, DateTime? expiresAt})>>
       fetchActiveCoupons() async {
     final snap = await _couponsRef.where('isActive', isEqualTo: true).get();
+    final usage = await _fetchUserCouponUsage();
+    return _mapAvailableCoupons(snap.docs, usage);
+  }
+
+  /// Streams active, non-expired, unused coupons in real time.
+  Stream<List<({String code, String discountType, int discountValue, DateTime? expiresAt})>>
+      watchActiveCoupons() {
+    return _couponsRef.where('isActive', isEqualTo: true).snapshots().asyncMap(
+      (snap) async {
+        final usage = await _fetchUserCouponUsage();
+        return _mapAvailableCoupons(snap.docs, usage);
+      },
+    );
+  }
+
+  List<({String code, String discountType, int discountValue, DateTime? expiresAt})>
+      _mapAvailableCoupons(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+    Map<String, int> usage,
+  ) {
     final now = DateTime.now();
     final items = <({String code, String discountType, int discountValue, DateTime? expiresAt})>[];
-    for (final doc in snap.docs) {
+    for (final doc in docs) {
       final data = doc.data();
       final rawExp = data['expiresAt'];
       final expiresAt = rawExp is Timestamp ? rawExp.toDate() : null;
       if (expiresAt != null && expiresAt.isBefore(now)) continue;
-      final code = (data['code'] as String?) ?? doc.id;
-      if (code.trim().isEmpty) continue;
+      final code = ((data['code'] as String?) ?? doc.id).trim().toUpperCase();
+      if (code.isEmpty) continue;
+      final limit = ((data['perUserLimit'] ??
+                  data['userLimit'] ??
+                  data['maxUsesPerUser']) as num?)
+              ?.toInt() ??
+          0;
+      if (limit > 0 && (usage[code] ?? 0) >= limit) continue;
       items.add((
-        code: code.trim().toUpperCase(),
+        code: code,
         discountType: (data['discountType'] as String?) ?? 'percent',
         discountValue: (data['discountValue'] as num?)?.toInt() ?? 0,
         expiresAt: expiresAt,
       ));
     }
     return items;
+  }
+
+  /// Streams active payment methods configured by admin in Firestore.
+  Stream<List<PaymentMethodModel>> watchPaymentMethods() {
+    return _paymentMethodsRef.snapshots().map((snap) {
+      final list = <PaymentMethodModel>[];
+      for (final doc in snap.docs) {
+        final data = doc.data();
+        final active = (data['isActive'] ?? data['enabled'] ?? true) == true;
+        if (!active) continue;
+        list.add(PaymentMethodModel.fromFirestore(doc.id, data));
+      }
+      list.sort((a, b) => a.order.compareTo(b.order));
+      return list;
+    });
   }
 }
