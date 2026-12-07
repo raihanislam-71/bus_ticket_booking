@@ -15,6 +15,7 @@ service cloud.firestore {
     //   - email: string (optional, 0..120 chars, empty or valid email format)
     //   - photoUrl: string | null (optional, null or http/https URL <= 500 chars)
     //   - role: string (required, fixed to 'user' on create, immutable on update)
+    //   - couponUsage: map (optional, coupon code -> int usage count, <= 100 entries)
     //   - createdAt: timestamp (required, immutable)
     //   - updatedAt: timestamp (required, == request.time)
     //
@@ -87,6 +88,10 @@ service cloud.firestore {
     // Access: Publicly readable (unauthenticated read explicitly requested for app config);
     //         admins can write.
     //
+    // Collection: payment_methods
+    // Document ID: {methodId}
+    // Access: Authenticated users can read; client writes denied (admin-only).
+    //
     // ===============================================================
 
     // ===============================================================
@@ -154,7 +159,7 @@ service cloud.firestore {
     function isValidUser(data, uid) {
       return hasOnlyAllowedFields([
                'uid', 'name', 'phone', 'email', 'photoUrl',
-               'role', 'createdAt', 'updatedAt'
+               'role', 'couponUsage', 'createdAt', 'updatedAt'
              ]) &&
              hasRequiredFields(['uid', 'name', 'role', 'createdAt', 'updatedAt']) &&
              data.uid is string && data.uid == uid &&
@@ -163,6 +168,7 @@ service cloud.firestore {
              (!('email' in data) || (data.email is string && (data.email == '' || isValidEmail(data.email)))) &&
              (!('photoUrl' in data) || data.photoUrl == null || isValidUrl(data.photoUrl)) &&
              data.role == 'user' &&
+             (!('couponUsage' in data) || (data.couponUsage is map && data.couponUsage.size() <= 100)) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
@@ -354,6 +360,12 @@ service cloud.firestore {
     match /settings/{settingId} {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // Payment methods: authenticated users can read; writes denied from client (admin-only).
+    match /payment_methods/{methodId} {
+      allow read: if isAuthenticated();
+      allow write: if false;
     }
   }
 }

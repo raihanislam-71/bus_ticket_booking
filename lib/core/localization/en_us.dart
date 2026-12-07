@@ -263,4 +263,7 @@ const Map<String, String> enUs = {
   'no_coupons_available': 'No coupons available right now.',
   'coupon_copied': 'Coupon code copied.',
   'expires_on': 'Expires',
+  'seat_already_booked': 'Seat Unavailable',
+  'new_coupon_title': 'New Coupon Unlocked!',
+  'new_coupon_body': 'Use code @code to get @discount on your next trip.',
 };

@@ -264,4 +264,7 @@ const Map<String, String> bnBd = {
   'no_coupons_available': 'এই মুহূর্তে কোনো কুপন নেই।',
   'coupon_copied': 'কুপন কোড কপি করা হয়েছে।',
   'expires_on': 'মেয়াদ',
+  'seat_already_booked': 'সিটটি বুক হয়ে গেছে',
+  'new_coupon_title': 'নতুন কুপন পেয়েছেন!',
+  'new_coupon_body': 'পরবর্তী যাত্রায় @discount ছাড় পেতে @code ব্যবহার করুন।',
 };
