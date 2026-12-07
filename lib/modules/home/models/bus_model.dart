@@ -19,6 +19,9 @@ class BusModel {
     this.stops = const [],
     this.oldPrice,
     this.totalSeats = 32,
+    this.seatsPerRow = 4,
+    this.lastRowSeats,
+    this.customFeatures = const [],
   });
 
   final String id;
@@ -39,12 +42,16 @@ class BusModel {
   final String dropOffPoint;
   final List<String> stops;
   final int totalSeats;
+  final int seatsPerRow;
+  final int? lastRowSeats;
+  final List<String> customFeatures;
 
   String get formattedPrice => '$currency $price';
   String? get formattedOldPrice =>
       oldPrice != null ? '$currency $oldPrice' : null;
 
   List<String> get features {
+    if (customFeatures.isNotEmpty) return customFeatures;
     final value = category.toLowerCase();
     return [
       if (value.contains('non ac'))
@@ -60,6 +67,7 @@ class BusModel {
   /// Creates a [BusModel] from a Firestore `buses` document.
   factory BusModel.fromFirestore(String id, Map<String, dynamic> data) {
     final stopsRaw = data['stops'];
+    final featuresRaw = data['features'];
     final reviewsCount = (data['reviewsCount'] as num?)?.toInt() ?? 0;
     final label = (data['reviewsLabel'] as String?) ??
         (reviewsCount > 0 ? '($reviewsCount ratings)' : '(0 ratings)');
@@ -85,6 +93,16 @@ class BusModel {
       dropOffPoint: (data['dropOffPoint'] as String?) ?? '',
       stops: stopsRaw is List ? stopsRaw.map((e) => '$e').toList() : const [],
       totalSeats: (data['totalSeats'] as num?)?.toInt() ?? 32,
+      seatsPerRow: ((data['seatsPerRow'] ??
+                  data['columns'] ??
+                  data['colCount']) as num?)
+              ?.toInt() ??
+          4,
+      lastRowSeats:
+          ((data['lastRowSeats'] ?? data['rearSeats']) as num?)?.toInt(),
+      customFeatures: featuresRaw is List
+          ? featuresRaw.map((e) => '$e').where((e) => e.isNotEmpty).toList()
+          : const [],
     );
   }
 }

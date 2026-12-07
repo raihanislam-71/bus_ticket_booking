@@ -59,8 +59,6 @@ class BusDetailsInformation extends StatelessWidget {
             const SizedBox(height: 10),
             _ratingRow(context),
             const SizedBox(height: 14),
-            _categoryTag(context),
-            const SizedBox(height: 14),
             _price(context),
             const SizedBox(height: 20),
             BusRouteCard(bus: bus, origin: origin, destination: destination),
@@ -127,26 +125,6 @@ class BusDetailsInformation extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _categoryTag(BuildContext context) {
-    final bool isDark = AppTheme.isDark(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.cardDark : const Color(0xFFEAF2FE),
-        borderRadius: BorderRadius.circular(20),
-        border: isDark ? Border.all(color: AppColors.borderDark) : null,
-      ),
-      child: Text(
-        AppTranslator.text(bus.category),
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: AppTheme.titleColor(context),
-        ),
-      ),
     );
   }
 

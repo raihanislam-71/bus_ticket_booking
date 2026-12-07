@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 
 import '../../../core/constants/app_assets.dart';
@@ -7,7 +9,7 @@ import '../../home/models/bus_model.dart';
 import '../../search_buses/controllers/search_buses_controller.dart';
 import '../models/seat_model.dart';
 
-/// Controller managing row-stepped seat count, 3/4 column mode, and last row.
+/// Controller managing seat layout from bus config and live Firestore seat state.
 class SelectSeatsController extends GetxController {
   late BusModel bus;
   late String travelDate;
@@ -15,6 +17,8 @@ class SelectSeatsController extends GetxController {
   int seatsPerRow = 4;
   int rowCount = 8;
   bool hasExtraLastSeat = false;
+  bool _suppressOwnConflictAlert = false;
+  StreamSubscription<Set<int>>? _seatsSub;
 
   static const int _minRows = 2;
   static const int _maxRows = 15;
@@ -49,10 +53,13 @@ class SelectSeatsController extends GetxController {
             ? args['bus'] as BusModel
             : _defaultBus);
     travelDate = _resolveTravelDate(args);
+    seatsPerRow = bus.seatsPerRow.clamp(3, 4);
+    hasExtraLastSeat = bus.lastRowSeats != null
+        ? bus.lastRowSeats! > seatsPerRow
+        : bus.totalSeats % seatsPerRow == 1;
     rowCount = (bus.totalSeats ~/ seatsPerRow).clamp(_minRows, _maxRows);
-    hasExtraLastSeat = bus.totalSeats % seatsPerRow == 1;
     _generateSeats();
-    _loadBookedSeats();
+    _listenToBookedSeats();
   }
 
   String _resolveTravelDate(dynamic args) {
@@ -66,24 +73,49 @@ class SelectSeatsController extends GetxController {
     return FirestoreService.formatTravelDate(DateTime.now());
   }
 
-  Future<void> _loadBookedSeats() async {
-    try {
-      final booked = await Get.find<FirestoreService>().fetchBookedSeats(
-        bus.id,
-        travelDate,
-      );
-      if (booked.isEmpty) return;
-      seats = seats
-          .map(
-            (s) => booked.contains(s.number)
-                ? s.copyWith(status: SeatStatus.booked)
-                : s,
-          )
-          .toList();
+  void _listenToBookedSeats() {
+    if (!Get.isRegistered<FirestoreService>()) return;
+    _seatsSub = Get.find<FirestoreService>()
+        .watchBookedSeats(bus.id, travelDate)
+        .listen((booked) {
+      final conflicts = <int>[];
+      seats = seats.map((s) {
+        if (booked.contains(s.number)) {
+          if (s.status == SeatStatus.selected) conflicts.add(s.number);
+          return s.copyWith(status: SeatStatus.booked);
+        }
+        if (s.status == SeatStatus.booked) {
+          return s.copyWith(status: SeatStatus.available);
+        }
+        return s;
+      }).toList();
+
+      if (conflicts.isNotEmpty &&
+          !_suppressOwnConflictAlert &&
+          Get.currentRoute != '/e-ticket') {
+        AppSnackbar.error(
+          'seat_already_booked'.tr,
+          '${'seat_label'.tr} ${conflicts.join(', ')} ${'already_booked'.tr}',
+        );
+      }
       update();
-    } on Exception {
-      // Keep local seat state if offline.
-    }
+    }, onError: (_) {});
+  }
+
+  void setOwnBookingInProgress(bool active) {
+    _suppressOwnConflictAlert = active;
+  }
+
+  void clearSelectedSeats() {
+    _suppressOwnConflictAlert = true;
+    seats = seats
+        .map(
+          (s) => s.status == SeatStatus.selected
+              ? s.copyWith(status: SeatStatus.booked)
+              : s,
+        )
+        .toList();
+    update();
   }
 
   int get totalSeats => (rowCount * seatsPerRow) + (hasExtraLastSeat ? 1 : 0);
@@ -144,5 +176,11 @@ class SelectSeatsController extends GetxController {
     final s = v.toString();
     if (s.length <= 3) return s;
     return '${s.substring(0, s.length - 3)},${s.substring(s.length - 3)}';
+  }
+
+  @override
+  void onClose() {
+    _seatsSub?.cancel();
+    super.onClose();
   }
 }

@@ -25,7 +25,7 @@ class BusSeatLayout extends StatelessWidget {
   final ValueChanged<int> onSeatTap;
 
   int get _gridCols => seatsPerRow + 1;
-  int get _aisleCol => 2;
+  int get _aisleCol => seatsPerRow == 3 ? 1 : 2;
 
   @override
   Widget build(BuildContext context) {
