@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -8,12 +7,14 @@ import '../models/payment_method.dart';
 class PaymentMethodsCard extends StatelessWidget {
   const PaymentMethodsCard({
     super.key,
+    required this.methods,
     required this.selectedMethod,
     required this.onSelect,
   });
 
-  final PaymentMethod selectedMethod;
-  final ValueChanged<PaymentMethod> onSelect;
+  final List<PaymentMethodModel> methods;
+  final PaymentMethodModel selectedMethod;
+  final ValueChanged<PaymentMethodModel> onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -37,9 +38,9 @@ class PaymentMethodsCard extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final method in PaymentMethod.values) ...[
-            _methodRow(context, method),
-            if (method != PaymentMethod.values.last)
+          for (var i = 0; i < methods.length; i++) ...[
+            _methodRow(context, methods[i]),
+            if (i < methods.length - 1)
               Divider(height: 1, color: AppTheme.borderColor(context)),
           ],
         ],
@@ -47,8 +48,8 @@ class PaymentMethodsCard extends StatelessWidget {
     );
   }
 
-  Widget _methodRow(BuildContext context, PaymentMethod method) {
-    final selected = method == selectedMethod;
+  Widget _methodRow(BuildContext context, PaymentMethodModel method) {
+    final selected = method.id == selectedMethod.id;
     return InkWell(
       onTap: () => onSelect(method),
       child: SizedBox(
@@ -59,12 +60,16 @@ class PaymentMethodsCard extends StatelessWidget {
             const SizedBox(width: 14),
             Icon(_iconFor(method), color: _colorFor(context, method), size: 25),
             const SizedBox(width: 16),
-            Text(
-              _labelFor(method),
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w500,
-                color: AppTheme.titleColor(context),
+            Expanded(
+              child: Text(
+                method.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w500,
+                  color: AppTheme.titleColor(context),
+                ),
               ),
             ),
           ],
@@ -96,24 +101,23 @@ class PaymentMethodsCard extends StatelessWidget {
         : null,
   );
 
-  String _labelFor(PaymentMethod method) => switch (method) {
-    PaymentMethod.bkash => 'bkash'.tr,
-    PaymentMethod.nagad => 'nagad'.tr,
-    PaymentMethod.rocket => 'rocket'.tr,
-    PaymentMethod.card => 'card_payment'.tr,
-  };
+  IconData _iconFor(PaymentMethodModel method) {
+    final key = '${method.normalizedKey} ${method.name.toLowerCase()}';
+    if (key.contains('bkash')) return Icons.account_balance_wallet_rounded;
+    if (key.contains('nagad')) return Icons.account_balance_wallet_outlined;
+    if (key.contains('rocket')) return Icons.rocket_launch_rounded;
+    if (key.contains('card') || key.contains('visa') || key.contains('master')) {
+      return Icons.credit_card_outlined;
+    }
+    if (key.contains('bank')) return Icons.account_balance_rounded;
+    return Icons.payments_outlined;
+  }
 
-  IconData _iconFor(PaymentMethod method) => switch (method) {
-    PaymentMethod.bkash => Icons.account_balance_wallet_rounded,
-    PaymentMethod.nagad => Icons.account_balance_wallet_outlined,
-    PaymentMethod.rocket => Icons.rocket_launch_rounded,
-    PaymentMethod.card => Icons.credit_card_outlined,
-  };
-
-  Color _colorFor(BuildContext context, PaymentMethod method) => switch (method) {
-    PaymentMethod.bkash => const Color(0xFFE2136E),
-    PaymentMethod.nagad => const Color(0xFFF26722),
-    PaymentMethod.rocket => const Color(0xFF8A2BE2),
-    PaymentMethod.card => AppTheme.iconColor(context),
-  };
+  Color _colorFor(BuildContext context, PaymentMethodModel method) {
+    final key = '${method.normalizedKey} ${method.name.toLowerCase()}';
+    if (key.contains('bkash')) return const Color(0xFFE2136E);
+    if (key.contains('nagad')) return const Color(0xFFF26722);
+    if (key.contains('rocket')) return const Color(0xFF8A2BE2);
+    return AppTheme.iconColor(context);
+  }
 }

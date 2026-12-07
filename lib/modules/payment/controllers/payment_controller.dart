@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,21 +10,29 @@ import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/services/firestore_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../home/models/bus_model.dart';
+import '../../select_seats/controllers/select_seats_controller.dart';
 import '../models/payment_method.dart';
 
 class PaymentController extends GetxController {
-  static const String demoCouponCode = 'RAI10';
-  static const int couponDiscountPercent = 10;
-
   late final BusModel bus;
   late final List<int> selectedSeats;
   late final String travelDate;
   late final List<Map<String, String>> passengers;
   final TextEditingController couponController = TextEditingController();
-  PaymentMethod selectedMethod = PaymentMethod.bkash;
+
+  List<PaymentMethodModel> paymentMethods = List.of(PaymentMethodModel.defaults);
+  PaymentMethodModel selectedMethod = PaymentMethodModel.defaults.first;
   String? appliedCoupon;
   String appliedDiscountType = 'percent';
   int appliedDiscountValue = 0;
+  bool isPaying = false;
+  bool _isCompleted = false;
+  List<int> conflictSeats = [];
+
+  StreamSubscription<List<PaymentMethodModel>>? _methodsSub;
+  StreamSubscription<Set<int>>? _seatsSub;
+
+  bool get hasSeatConflict => conflictSeats.isNotEmpty;
 
   @override
   void onInit() {
@@ -48,6 +58,43 @@ class PaymentController extends GetxController {
     passengers = List<Map<String, String>>.unmodifiable(
       arguments['passengers'] as List<Map<String, String>>,
     );
+
+    _listenToPaymentMethods();
+    _listenToSeatConflicts();
+  }
+
+  void _listenToPaymentMethods() {
+    if (!Get.isRegistered<FirestoreService>()) return;
+    _methodsSub = Get.find<FirestoreService>().watchPaymentMethods().listen(
+      (remote) {
+        if (remote.isEmpty) return;
+        paymentMethods = remote;
+        if (!paymentMethods.any((m) => m.id == selectedMethod.id)) {
+          selectedMethod = paymentMethods.first;
+        }
+        update();
+      },
+      onError: (_) {},
+    );
+  }
+
+  void _listenToSeatConflicts() {
+    if (!Get.isRegistered<FirestoreService>()) return;
+    _seatsSub = Get.find<FirestoreService>()
+        .watchBookedSeats(bus.id, travelDate)
+        .listen((booked) {
+      if (isPaying || _isCompleted) return;
+      final nextConflicts = selectedSeats.where(booked.contains).toList();
+      final hadNew = nextConflicts.any((s) => !conflictSeats.contains(s));
+      conflictSeats = nextConflicts;
+      if (hadNew && Get.currentRoute == '/payment') {
+        AppSnackbar.error(
+          'seat_already_booked'.tr,
+          'Seat(s) ${conflictSeats.join(', ')} already booked. Please pick another seat.',
+        );
+      }
+      update();
+    }, onError: (_) {});
   }
 
   int get subtotal => bus.price * selectedSeats.length;
@@ -92,12 +139,29 @@ class PaymentController extends GetxController {
     );
   }
 
-  void selectPaymentMethod(PaymentMethod method) {
+  void selectPaymentMethod(PaymentMethodModel method) {
     selectedMethod = method;
     update();
   }
 
   Future<void> payNow() async {
+    if (isPaying || _isCompleted) return;
+    if (hasSeatConflict) {
+      AppSnackbar.error(
+        'seat_already_booked'.tr,
+        'Seat(s) ${conflictSeats.join(', ')} already booked. Please pick another seat.',
+      );
+      return;
+    }
+
+    isPaying = true;
+    update();
+
+    final seatsCtrl = Get.isRegistered<SelectSeatsController>()
+        ? Get.find<SelectSeatsController>()
+        : null;
+    seatsCtrl?.setOwnBookingInProgress(true);
+
     final booking = BookedTicket(
       bookingId: 'RB${DateTime.now().microsecondsSinceEpoch}',
       busName: bus.name,
@@ -128,11 +192,25 @@ class PaymentController extends GetxController {
         couponCode: appliedCoupon,
       );
       await Get.find<BookingStorageService>().saveTicket(booking);
+    } on SeatAlreadyBookedException catch (error) {
+      seatsCtrl?.setOwnBookingInProgress(false);
+      isPaying = false;
+      update();
+      AppSnackbar.error('seat_already_booked'.tr, error.message);
+      return;
     } on Exception catch (error) {
+      seatsCtrl?.setOwnBookingInProgress(false);
+      isPaying = false;
+      update();
       AppSnackbar.error('ticket_not_saved'.tr, error.toString());
       return;
     }
 
+    _isCompleted = true;
+    isPaying = false;
+    await _seatsSub?.cancel();
+    seatsCtrl?.clearSelectedSeats();
+    update();
     Get.toNamed('/e-ticket', arguments: booking);
   }
 
@@ -149,6 +227,8 @@ class PaymentController extends GetxController {
 
   @override
   void onClose() {
+    _methodsSub?.cancel();
+    _seatsSub?.cancel();
     couponController.dispose();
     super.onClose();
   }

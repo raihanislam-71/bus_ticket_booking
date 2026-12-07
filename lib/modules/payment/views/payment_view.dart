@@ -66,6 +66,7 @@ class PaymentView extends StatelessWidget {
                 _sectionTitle(context, 'payment_method'.tr),
                 const SizedBox(height: 12),
                 PaymentMethodsCard(
+                  methods: controller.paymentMethods,
                   selectedMethod: controller.selectedMethod,
                   onSelect: controller.selectPaymentMethod,
                 ),
@@ -73,7 +74,10 @@ class PaymentView extends StatelessWidget {
             ),
           ),
         ),
-        bottomNavigationBar: _payButton(context, controller.payNow),
+        bottomNavigationBar: _payButton(
+          context,
+          controller.isPaying ? null : controller.payNow,
+        ),
       ),
     );
   }
@@ -122,7 +126,7 @@ class PaymentView extends StatelessWidget {
         ],
       );
 
-  Widget _payButton(BuildContext context, VoidCallback onPay) {
+  Widget _payButton(BuildContext context, VoidCallback? onPay) {
     final bool isDark = AppTheme.isDark(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 8, 22, 14),
@@ -142,20 +146,29 @@ class PaymentView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(24),
               ),
             ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'pay_now'.tr,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
+          child: onPay == null
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2.2,
+                    color: AppColors.white,
+                  ),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'pay_now'.tr,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.arrow_forward_rounded, size: 19),
+                  ],
                 ),
-              ),
-              const SizedBox(width: 8),
-              const Icon(Icons.arrow_forward_rounded, size: 19),
-            ],
-          ),
         ),
       ),
       ),
