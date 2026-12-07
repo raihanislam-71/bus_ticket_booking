@@ -1,10 +1,11 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../constants/app_theme.dart';
 import '../services/cloudinary_service.dart';
 
-/// Displays a Cloudinary-hosted image, resolving compressed URLs to original.
+/// Displays a cached Cloudinary-hosted image, resolving compressed URLs to original.
 class CloudinaryImage extends StatelessWidget {
   const CloudinaryImage({
     super.key,
@@ -31,28 +32,25 @@ class CloudinaryImage extends StatelessWidget {
         ? CloudinaryService.getOriginalImageUrl(imageUrl)
         : CloudinaryService.getCompressedImageUrl(imageUrl);
 
-    return Image.network(
-      resolvedUrl,
+    return CachedNetworkImage(
+      imageUrl: resolvedUrl,
       width: width,
       height: height,
       fit: fit,
-      loadingBuilder: (context, child, loadingProgress) {
-        if (loadingProgress == null) return child;
-        return placeholder ??
-            const Center(
-              child: SizedBox(
-                width: 22,
-                height: 22,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            );
-      },
-      errorBuilder: (context, error, stackTrace) {
-        return errorWidget ??
-            const Center(
-              child: Icon(Icons.broken_image_outlined),
-            );
-      },
+      placeholder: (_, _) =>
+          placeholder ??
+          const Center(
+            child: SizedBox(
+              width: 22,
+              height: 22,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+          ),
+      errorWidget: (_, _, _) =>
+          errorWidget ??
+          const Center(
+            child: Icon(Icons.broken_image_outlined),
+          ),
     );
   }
 }
