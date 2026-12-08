@@ -1,14 +1,11 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/app_validators.dart';
 
 /// Controller managing Create Account form state and registration without CAPTCHA.
 class RegisterController extends GetxController {
-  final FirebaseAuthService _authService = Get.find<FirebaseAuthService>();
 
   late TextEditingController fullNameController;
   late TextEditingController phoneController;
@@ -54,30 +51,17 @@ class RegisterController extends GetxController {
   Future<void> submitRegister() async {
     if (!(formKey.currentState?.validate() ?? false)) return;
 
-    isLoading = true;
-    update();
-
-    try {
-      await _authService.registerWithPhonePassword(
-        name: fullNameController.text.trim(),
-        phone: phoneController.text.trim(),
-        email: emailController.text.trim(),
-        password: passwordController.text,
-      );
-      clearFields();
-      isLoading = false;
-      update();
-      Get.offAllNamed('/home');
-      AppSnackbar.success('welcome_title'.tr, 'account_verified_msg'.tr);
-    } on FirebaseAuthException catch (e) {
-      isLoading = false;
-      update();
-      AppSnackbar.error('auth_error'.tr, e.message ?? 'register_failed'.tr);
-    } on Exception catch (e) {
-      isLoading = false;
-      update();
-      AppSnackbar.error('auth_error'.tr, e.toString());
-    }
+    Get.toNamed(
+      '/verify-number',
+      arguments: {
+        'source': 'register',
+        'name': fullNameController.text.trim(),
+        'phone': phoneController.text.trim(),
+        'email': emailController.text.trim(),
+        'password': passwordController.text,
+      },
+    );
+    AppSnackbar.success('send_otp'.tr, 'otp_sent_msg'.tr);
   }
 
   @override

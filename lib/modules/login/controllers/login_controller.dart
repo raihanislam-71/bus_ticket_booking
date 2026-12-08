@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/utils/app_snackbar.dart';
 import '../../../core/utils/app_validators.dart';
+import '../../profile/controllers/profile_controller.dart';
 
 /// Controller managing Phone + Password login without CAPTCHA.
 class LoginController extends GetxController {
@@ -53,6 +54,9 @@ class LoginController extends GetxController {
         phone: phoneController.text.trim(),
         password: passwordController.text,
       );
+      if (Get.isRegistered<ProfileController>()) {
+        await Get.find<ProfileController>().loadSettings();
+      }
       clearFields();
       isLoading = false;
       update();
