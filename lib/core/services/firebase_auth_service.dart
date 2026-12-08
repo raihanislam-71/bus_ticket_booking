@@ -1,5 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show Locale, ThemeMode;
+import 'package:get/get.dart';
 
 import '../constants/api_endpoints.dart';
 import 'app_settings_service.dart';
@@ -14,6 +17,17 @@ class FirebaseAuthService {
 
   CollectionReference<Map<String, dynamic>> get _usersRef =>
       _firestore.collection(ApiEndpoints.firebaseCollectionUsers);
+  CollectionReference<Map<String, dynamic>> get _couponClaimsRef =>
+      _firestore.collection(ApiEndpoints.firebaseCollectionCouponClaims);
+
+  static bool _isSyntheticAuthEmail(String? value) =>
+      value != null && value.trim().toLowerCase().endsWith('@raibus.app');
+
+  static String _phoneClaimId(String phone) =>
+      normalizeBdPhone(phone).replaceAll('+', '');
+
+  static String _emailClaimId(String email) =>
+      'email_${email.trim().toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '_')}';
 
   /// Formats a Bangladeshi phone number (e.g. `017...`) to E.164 (`+88017...`).
   static String normalizeBdPhone(String phone) {
@@ -60,10 +74,19 @@ class FirebaseAuthService {
     required String phone,
     required String password,
   }) async {
-    return signInWithEmail(
+    final result = await _auth.signInWithEmailAndPassword(
       email: phoneToAuthEmail(phone),
       password: password,
     );
+    final user = result.user;
+    if (user != null) {
+      await _ensureUserDocument(
+        user: user,
+        phone: normalizeBdPhone(phone),
+      );
+      await syncProfileToLocal(user.uid);
+    }
+    return result;
   }
 
   /// Sends a 6-digit SMS OTP using Firebase Phone Authentication.
@@ -243,18 +266,35 @@ class FirebaseAuthService {
     final docRef = _usersRef.doc(user.uid);
     final snapshot = await docRef.get();
     final now = FieldValue.serverTimestamp();
+    final cleanEmail = (email != null &&
+            email.trim().isNotEmpty &&
+            !_isSyntheticAuthEmail(email))
+        ? email.trim()
+        : ((user.email != null && !_isSyntheticAuthEmail(user.email))
+            ? user.email!.trim()
+            : '');
+    final cleanPhone = (phone != null && phone.trim().isNotEmpty)
+        ? phone.trim()
+        : (user.phoneNumber ?? '');
+
     if (!snapshot.exists) {
+      final claimInfo = await _readPreviousCouponClaims(
+        phone: cleanPhone,
+        email: cleanEmail,
+      );
       await docRef.set({
         'uid': user.uid,
         'name': (name != null && name.isNotEmpty)
             ? name
             : (user.displayName ?? AppSettingsService.defaultName),
-        'phone': (phone != null && phone.isNotEmpty)
-            ? phone
-            : (user.phoneNumber ?? ''),
-        'email': email ?? user.email ?? '',
+        'phone': cleanPhone,
+        'email': cleanEmail,
         'photoUrl': user.photoURL,
         'role': 'user',
+        'themeMode': 'system',
+        'language': 'en_US',
+        if (claimInfo.blocked) 'newUserCouponBlocked': true,
+        if (claimInfo.usage.isNotEmpty) 'couponUsage': claimInfo.usage,
         'createdAt': now,
         'updatedAt': now,
       });
@@ -263,10 +303,41 @@ class FirebaseAuthService {
     final updates = <String, dynamic>{
       'updatedAt': now,
       if (name != null && name.isNotEmpty) 'name': name,
-      if (phone != null && phone.isNotEmpty) 'phone': phone,
-      if (email != null && email.isNotEmpty) 'email': email,
+      if (cleanPhone.isNotEmpty) 'phone': cleanPhone,
+      if (cleanEmail.isNotEmpty) 'email': cleanEmail,
     };
     if (updates.length > 1) await docRef.update(updates);
+  }
+
+  Future<({bool blocked, Map<String, int> usage})> _readPreviousCouponClaims({
+    required String phone,
+    required String email,
+  }) async {
+    try {
+      final docIds = <String>[
+        if (phone.isNotEmpty) _phoneClaimId(phone),
+        if (email.isNotEmpty) _emailClaimId(email),
+      ];
+      for (final id in docIds) {
+        final snap = await _couponClaimsRef.doc(id).get();
+        final data = snap.data();
+        if (data == null) continue;
+        final blocked = data['newUserCouponBlocked'] == true;
+        final rawUsage = data['couponUsage'];
+        final usage = <String, int>{};
+        if (rawUsage is Map) {
+          rawUsage.forEach((k, v) {
+            usage['$k'] = (v as num?)?.toInt() ?? 0;
+          });
+        }
+        if (blocked || usage.isNotEmpty) {
+          return (blocked: blocked, usage: usage);
+        }
+      }
+    } on FirebaseException {
+      // Ignore if rules block reading claims.
+    }
+    return (blocked: false, usage: const <String, int>{});
   }
 
   /// Updates the current user's profile fields (including Cloudinary photoUrl).
@@ -274,6 +345,8 @@ class FirebaseAuthService {
     String? name,
     String? phone,
     String? photoUrl,
+    String? themeMode,
+    String? language,
   }) async {
     final user = _auth.currentUser;
     if (user == null) return;
@@ -283,24 +356,127 @@ class FirebaseAuthService {
       if (name != null) 'name': name.trim(),
       if (phone != null) 'phone': phone.trim(),
       if (photoUrl != null) 'photoUrl': photoUrl.trim(),
+      if (themeMode != null) 'themeMode': themeMode.trim(),
+      if (language != null) 'language': language.trim(),
     };
-    await _usersRef.doc(user.uid).update(updates);
+    try {
+      await _usersRef.doc(user.uid).update(updates);
+    } on FirebaseException {
+      // Fallback without preference fields if older Firestore rules reject them.
+      updates.remove('themeMode');
+      updates.remove('language');
+      if (updates.length > 1) {
+        await _usersRef.doc(user.uid).update(updates);
+      }
+    }
   }
 
   /// Fetches Firestore user data and caches it in [AppSettingsService].
   Future<void> syncProfileToLocal(String uid) async {
     final snapshot = await _usersRef.doc(uid).get();
     final data = snapshot.data();
-    if (data == null) return;
     final settings = AppSettingsService();
-    final name = (data['name'] as String?) ?? AppSettingsService.defaultName;
-    final phone = (data['phone'] as String?) ?? AppSettingsService.defaultPhone;
-    final photoUrl = data['photoUrl'] as String?;
-    await settings.saveUserProfile(name: name, phone: phone);
-    if (photoUrl != null && photoUrl.isNotEmpty) {
+    if (data != null) {
+      final name = (data['name'] as String?) ?? AppSettingsService.defaultName;
+      final phone = (data['phone'] as String?) ?? AppSettingsService.defaultPhone;
+      final photoUrl = data['photoUrl'] as String?;
+      await settings.saveUserProfile(name: name, phone: phone);
       await settings.saveUserPhoto(photoUrl);
+
+      final remoteTheme = data['themeMode'] as String?;
+      if (remoteTheme != null && remoteTheme.isNotEmpty) {
+        await settings.saveThemeMode(
+          AppSettingsService.parseThemeMode(remoteTheme),
+          uid: uid,
+        );
+      }
+      final remoteLang = data['language'] as String?;
+      if (remoteLang != null && remoteLang.isNotEmpty) {
+        await settings.saveLocale(
+          AppSettingsService.parseLocale(remoteLang),
+          uid: uid,
+        );
+      }
+    }
+
+    final resolvedTheme = await settings.getThemeMode(uid: uid);
+    final resolvedLocale = await settings.getLocale(uid: uid);
+    Get.changeThemeMode(resolvedTheme);
+    Get.updateLocale(resolvedLocale);
+  }
+
+  /// Records coupon claim history, deletes Firestore profile & Auth account.
+  Future<void> deleteCurrentAccount({String? password}) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'no-current-user',
+        message: 'Please login again.',
+      );
+    }
+
+    if (password != null && password.isNotEmpty && user.email != null) {
+      final cred = EmailAuthProvider.credential(
+        email: user.email!,
+        password: password,
+      );
+      await user.reauthenticateWithCredential(cred);
+    }
+
+    final uid = user.uid;
+    final userDoc = await _usersRef.doc(uid).get();
+    final userData = userDoc.data();
+    final phone = (userData?['phone'] as String?) ?? user.phoneNumber ?? '';
+    final email = (userData?['email'] as String?) ?? '';
+    final couponUsage = userData?['couponUsage'];
+
+    await _saveDeletedAccountClaims(
+      phone: phone,
+      email: email,
+      couponUsage: couponUsage is Map ? couponUsage : const {},
+    );
+
+    await _usersRef.doc(uid).delete();
+    await user.delete();
+
+    final settings = AppSettingsService();
+    await settings.clearUserProfile();
+    await settings.clearUserPreferences(uid);
+    Get.changeThemeMode(ThemeMode.system);
+    Get.updateLocale(const Locale('en', 'US'));
+  }
+
+  Future<void> _saveDeletedAccountClaims({
+    required String phone,
+    required String email,
+    required Map<dynamic, dynamic> couponUsage,
+  }) async {
+    final payload = <String, dynamic>{
+      'newUserCouponBlocked': true,
+      if (couponUsage.isNotEmpty) 'couponUsage': couponUsage,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+    try {
+      if (phone.trim().isNotEmpty) {
+        await _couponClaimsRef
+            .doc(_phoneClaimId(phone))
+            .set({...payload, 'phone': phone.trim()}, SetOptions(merge: true));
+      }
+      if (email.trim().isNotEmpty && !_isSyntheticAuthEmail(email)) {
+        await _couponClaimsRef.doc(_emailClaimId(email)).set(
+          {...payload, 'email': email.trim().toLowerCase()},
+          SetOptions(merge: true),
+        );
+      }
+    } on FirebaseException {
+      // Do not block account deletion if claim write fails.
     }
   }
 
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    await AppSettingsService().clearUserProfile();
+    Get.changeThemeMode(ThemeMode.system);
+    Get.updateLocale(const Locale('en', 'US'));
+    await _auth.signOut();
+  }
 }

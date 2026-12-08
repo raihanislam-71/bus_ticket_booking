@@ -48,17 +48,50 @@ class FirestoreService {
 
   Future<List<BusModel>> fetchActiveBuses() async {
     final snapshot = await _busesRef.where('isActive', isEqualTo: true).get();
-    return snapshot.docs
+    final buses = snapshot.docs
         .map((doc) => BusModel.fromFirestore(doc.id, doc.data()))
         .toList();
+    return _enrichBusesWithReviews(buses);
   }
 
   /// Streams active buses published by admin in real time.
   Stream<List<BusModel>> watchActiveBuses() {
-    return _busesRef.where('isActive', isEqualTo: true).snapshots().map(
-      (snap) => snap.docs
-          .map((doc) => BusModel.fromFirestore(doc.id, doc.data()))
-          .toList(),
+    return _busesRef
+        .where('isActive', isEqualTo: true)
+        .snapshots()
+        .asyncMap(
+          (snap) => _enrichBusesWithReviews(
+            snap.docs
+                .map((doc) => BusModel.fromFirestore(doc.id, doc.data()))
+                .toList(),
+          ),
+        );
+  }
+
+  Future<List<BusModel>> _enrichBusesWithReviews(List<BusModel> buses) async {
+    return Future.wait(
+      buses.map((bus) async {
+        try {
+          final snap = await _busesRef
+              .doc(bus.id)
+              .collection(ApiEndpoints.firebaseCollectionReviews)
+              .get();
+          if (snap.docs.isEmpty) return bus;
+          final total = snap.docs.fold<int>(
+            0,
+            (acc, d) => acc + ((d.data()['rating'] as num?)?.toInt() ?? 0),
+          );
+          final avg = double.parse(
+            (total / snap.docs.length).toStringAsFixed(1),
+          );
+          return bus.copyWith(
+            rating: avg,
+            reviewsLabel: '(${snap.docs.length} ratings)',
+          );
+        } on Exception {
+          return bus;
+        }
+      }),
     );
   }
 
@@ -222,13 +255,32 @@ class FirestoreService {
     await batch.commit();
   }
 
-  Future<Map<String, int>> _fetchUserCouponUsage() async {
+  Future<({Map<String, int> usage, bool newUserCouponBlocked})>
+      _fetchUserCouponState() async {
     final uid = currentUid;
-    if (uid == null) return const {};
+    if (uid == null) {
+      return (usage: const <String, int>{}, newUserCouponBlocked: false);
+    }
     final snap = await _usersRef.doc(uid).get();
-    final raw = snap.data()?['couponUsage'];
-    if (raw is! Map) return const {};
-    return raw.map((k, v) => MapEntry('$k', (v as num?)?.toInt() ?? 0));
+    final data = snap.data();
+    final blocked = data?['newUserCouponBlocked'] == true;
+    final raw = data?['couponUsage'];
+    final usage = raw is Map
+        ? raw.map((k, v) => MapEntry('$k', (v as num?)?.toInt() ?? 0))
+        : const <String, int>{};
+    return (usage: usage, newUserCouponBlocked: blocked);
+  }
+
+  bool _isNewUserCoupon(String code, Map<String, dynamic> data) {
+    if (data['isNewUserOnly'] == true ||
+        data['newUserOnly'] == true ||
+        data['forNewUsers'] == true ||
+        data['type'] == 'new_user') {
+      return true;
+    }
+    return code.contains('WELCOME') ||
+        code.contains('NEWUSER') ||
+        code.contains('NEW_USER');
   }
 
   /// Validates an active, non-expired coupon respecting per-user usage limit.
@@ -247,14 +299,17 @@ class FirestoreService {
     if (expiresAt is Timestamp && expiresAt.toDate().isBefore(DateTime.now())) {
       return null;
     }
+    final state = await _fetchUserCouponState();
+    if (state.newUserCouponBlocked && _isNewUserCoupon(normalized, data)) {
+      return null;
+    }
     final perUserLimit = ((data['perUserLimit'] ??
                 data['userLimit'] ??
                 data['maxUsesPerUser']) as num?)
             ?.toInt() ??
         0;
-    if (perUserLimit > 0) {
-      final usage = await _fetchUserCouponUsage();
-      if ((usage[normalized] ?? 0) >= perUserLimit) return null;
+    if (perUserLimit > 0 && (state.usage[normalized] ?? 0) >= perUserLimit) {
+      return null;
     }
     return (
       code: (data['code'] as String?) ?? normalized,
@@ -267,8 +322,8 @@ class FirestoreService {
   Future<List<({String code, String discountType, int discountValue, DateTime? expiresAt})>>
       fetchActiveCoupons() async {
     final snap = await _couponsRef.where('isActive', isEqualTo: true).get();
-    final usage = await _fetchUserCouponUsage();
-    return _mapAvailableCoupons(snap.docs, usage);
+    final state = await _fetchUserCouponState();
+    return _mapAvailableCoupons(snap.docs, state);
   }
 
   /// Streams active, non-expired, unused coupons in real time.
@@ -276,8 +331,8 @@ class FirestoreService {
       watchActiveCoupons() {
     return _couponsRef.where('isActive', isEqualTo: true).snapshots().asyncMap(
       (snap) async {
-        final usage = await _fetchUserCouponUsage();
-        return _mapAvailableCoupons(snap.docs, usage);
+        final state = await _fetchUserCouponState();
+        return _mapAvailableCoupons(snap.docs, state);
       },
     );
   }
@@ -285,7 +340,7 @@ class FirestoreService {
   List<({String code, String discountType, int discountValue, DateTime? expiresAt})>
       _mapAvailableCoupons(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-    Map<String, int> usage,
+    ({Map<String, int> usage, bool newUserCouponBlocked}) state,
   ) {
     final now = DateTime.now();
     final items = <({String code, String discountType, int discountValue, DateTime? expiresAt})>[];
@@ -296,12 +351,13 @@ class FirestoreService {
       if (expiresAt != null && expiresAt.isBefore(now)) continue;
       final code = ((data['code'] as String?) ?? doc.id).trim().toUpperCase();
       if (code.isEmpty) continue;
+      if (state.newUserCouponBlocked && _isNewUserCoupon(code, data)) continue;
       final limit = ((data['perUserLimit'] ??
                   data['userLimit'] ??
                   data['maxUsesPerUser']) as num?)
               ?.toInt() ??
           0;
-      if (limit > 0 && (usage[code] ?? 0) >= limit) continue;
+      if (limit > 0 && (state.usage[code] ?? 0) >= limit) continue;
       items.add((
         code: code,
         discountType: (data['discountType'] as String?) ?? 'percent',
