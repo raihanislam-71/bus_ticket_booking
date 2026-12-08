@@ -13,9 +13,14 @@ class AppSettingsService {
   static const String defaultName = 'Raihan Islam';
   static const String defaultPhone = '+880 1721693176';
 
-  Future<ThemeMode> getThemeMode() async {
+  Future<ThemeMode> getThemeMode({String? uid}) async {
+    if (uid == null || uid.isEmpty) return ThemeMode.system;
     final prefs = await SharedPreferences.getInstance();
-    final value = prefs.getString(_themeKey);
+    final value = prefs.getString('${_themeKey}_$uid');
+    return parseThemeMode(value);
+  }
+
+  static ThemeMode parseThemeMode(String? value) {
     return switch (value) {
       'light' => ThemeMode.light,
       'dark' => ThemeMode.dark,
@@ -23,29 +28,42 @@ class AppSettingsService {
     };
   }
 
-  Future<void> saveThemeMode(ThemeMode mode) async {
-    final prefs = await SharedPreferences.getInstance();
-    final value = switch (mode) {
+  static String themeModeToString(ThemeMode mode) {
+    return switch (mode) {
       ThemeMode.light => 'light',
       ThemeMode.dark => 'dark',
       ThemeMode.system => 'system',
     };
-    await prefs.setString(_themeKey, value);
   }
 
-  Future<Locale> getLocale() async {
+  Future<void> saveThemeMode(ThemeMode mode, {String? uid}) async {
+    if (uid == null || uid.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString(_localeKey);
+    await prefs.setString('${_themeKey}_$uid', themeModeToString(mode));
+  }
+
+  Future<Locale> getLocale({String? uid}) async {
+    if (uid == null || uid.isEmpty) return const Locale('en', 'US');
+    final prefs = await SharedPreferences.getInstance();
+    final code = prefs.getString('${_localeKey}_$uid');
+    return parseLocale(code);
+  }
+
+  static Locale parseLocale(String? code) {
     if (code == 'bn_BD') {
       return const Locale('bn', 'BD');
     }
     return const Locale('en', 'US');
   }
 
-  Future<void> saveLocale(Locale locale) async {
+  static String localeToString(Locale locale) {
+    return '${locale.languageCode}_${locale.countryCode ?? 'US'}';
+  }
+
+  Future<void> saveLocale(Locale locale, {String? uid}) async {
+    if (uid == null || uid.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    final code = '${locale.languageCode}_${locale.countryCode ?? 'US'}';
-    await prefs.setString(_localeKey, code);
+    await prefs.setString('${_localeKey}_$uid', localeToString(locale));
   }
 
   Future<({String name, String phone, String? photoPath})>
@@ -66,8 +84,26 @@ class AppSettingsService {
     await prefs.setString(_userPhoneKey, phone.trim());
   }
 
-  Future<void> saveUserPhoto(String photoPath) async {
+  Future<void> saveUserPhoto(String? photoPath) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_userPhotoKey, photoPath);
+    if (photoPath == null || photoPath.trim().isEmpty) {
+      await prefs.remove(_userPhotoKey);
+      return;
+    }
+    await prefs.setString(_userPhotoKey, photoPath.trim());
+  }
+
+  Future<void> clearUserProfile() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_userNameKey);
+    await prefs.remove(_userPhoneKey);
+    await prefs.remove(_userPhotoKey);
+  }
+
+  Future<void> clearUserPreferences(String uid) async {
+    if (uid.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('${_themeKey}_$uid');
+    await prefs.remove('${_localeKey}_$uid');
   }
 }

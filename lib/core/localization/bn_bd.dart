@@ -45,6 +45,14 @@ const Map<String, String> bnBd = {
   'logout_title': 'লগআউট',
   'logout_confirm': 'আপনি কি নিশ্চিতভাবে লগআউট করতে চান?',
   'yes_logout': 'হ্যাঁ, লগআউট',
+  'delete_account': 'অ্যাকাউন্ট মুছুন',
+  'delete_account_confirm':
+      'আপনি কি নিশ্চিতভাবে আপনার অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলতে চান? এই কাজটি আর ফিরিয়ে আনা যাবে না।',
+  'yes_delete': 'হ্যাঁ, মুছে ফেলুন',
+  'account_deleted_msg': 'আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে।',
+  'delete_account_failed': 'অ্যাকাউন্ট মুছে ফেলা যায়নি।',
+  'confirm_password_to_delete':
+      'অ্যাকাউন্ট মুছে ফেলা নিশ্চিত করতে আপনার পাসওয়ার্ড দিন।',
   'support_title': 'রাই বাস সাপোর্ট',
   'support_subtitle': 'টিকিট বা বুকিং সংক্রান্ত যেকোনো সহায়তায় যোগাযোগ করুন।',
   'support_phone': 'হটলাইন: +৮৮০ ৯৬১২ ৩৪৫৬৭৮',

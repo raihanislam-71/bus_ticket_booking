@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,9 +11,10 @@ Future<void> main() async {
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
+  final uid = FirebaseAuth.instance.currentUser?.uid;
   final settingsService = AppSettingsService();
-  final initialThemeMode = await settingsService.getThemeMode();
-  final initialLocale = await settingsService.getLocale();
+  final initialThemeMode = await settingsService.getThemeMode(uid: uid);
+  final initialLocale = await settingsService.getLocale(uid: uid);
 
   runApp(
     BusTicketApp(

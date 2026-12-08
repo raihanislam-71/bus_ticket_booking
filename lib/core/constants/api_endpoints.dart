@@ -8,5 +8,6 @@ abstract final class ApiEndpoints {
   static const String firebaseCollectionTripSeats = 'trip_seats';
   static const String firebaseCollectionNotifications = 'notifications';
   static const String firebaseCollectionCoupons = 'coupons';
+  static const String firebaseCollectionCouponClaims = 'coupon_claims';
   static const String firebaseCollectionPaymentMethods = 'payment_methods';
 }

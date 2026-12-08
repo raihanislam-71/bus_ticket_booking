@@ -45,6 +45,14 @@ const Map<String, String> enUs = {
   'logout_title': 'Logout',
   'logout_confirm': 'Are you sure you want to logout?',
   'yes_logout': 'Yes, Logout',
+  'delete_account': 'Delete Account',
+  'delete_account_confirm':
+      'Are you sure you want to permanently delete your account? This action cannot be undone.',
+  'yes_delete': 'Delete Account',
+  'account_deleted_msg': 'Your account has been deleted.',
+  'delete_account_failed': 'Could not delete account.',
+  'confirm_password_to_delete':
+      'Enter your password to confirm account deletion.',
   'support_title': 'Rai Bus Support',
   'support_subtitle': 'Need help with a ticket or booking? Reach us anytime.',
   'support_phone': 'Hotline: +880 9612 345678',
