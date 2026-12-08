@@ -16,6 +16,7 @@ class ProfileMenuCard extends StatelessWidget {
     required this.onSelectTheme,
     required this.onSelectLanguage,
     required this.onHelpSupport,
+    required this.onDeleteAccount,
   });
 
   final ProfileController controller;
@@ -23,6 +24,7 @@ class ProfileMenuCard extends StatelessWidget {
   final VoidCallback onSelectTheme;
   final VoidCallback onSelectLanguage;
   final VoidCallback onHelpSupport;
+  final VoidCallback onDeleteAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -100,6 +102,13 @@ class ProfileMenuCard extends StatelessWidget {
             icon: Icons.help_outline_rounded,
             title: 'help_support'.tr,
             onTap: onHelpSupport,
+          ),
+          Divider(height: 1, indent: 52, color: dividerColor),
+          ProfileMenuItem(
+            icon: Icons.delete_outline_rounded,
+            title: 'delete_account'.tr,
+            isDanger: true,
+            onTap: onDeleteAccount,
           ),
         ],
       ),

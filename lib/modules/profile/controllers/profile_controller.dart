@@ -1,9 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/constants/app_theme.dart';
 import '../../../core/services/app_settings_service.dart';
 import '../../../core/services/cloudinary_service.dart';
 import '../../../core/services/firebase_auth_service.dart';
@@ -30,6 +30,7 @@ class ProfileController extends GetxController {
   ThemeMode themeMode = ThemeMode.system;
   Locale locale = const Locale('en', 'US');
   bool isUploadingPhoto = false;
+  bool isDeletingAccount = false;
 
   @override
   void onInit() {
@@ -39,17 +40,26 @@ class ProfileController extends GetxController {
 
   Future<void> loadSettings() async {
     final currentUser = _authService?.currentUser;
-    if (currentUser != null) {
-      await _authService?.syncProfileToLocal(currentUser.uid);
+    if (currentUser == null) {
+      profile = const UserProfileModel(
+        name: AppSettingsService.defaultName,
+        phone: AppSettingsService.defaultPhone,
+      );
+      themeMode = ThemeMode.system;
+      locale = const Locale('en', 'US');
+      update();
+      return;
     }
+
+    await _authService?.syncProfileToLocal(currentUser.uid);
     final savedProfile = await _settingsService.getUserProfile();
     profile = UserProfileModel(
       name: savedProfile.name,
       phone: savedProfile.phone,
       photoPath: savedProfile.photoPath,
     );
-    themeMode = await _settingsService.getThemeMode();
-    locale = await _settingsService.getLocale();
+    themeMode = await _settingsService.getThemeMode(uid: currentUser.uid);
+    locale = await _settingsService.getLocale(uid: currentUser.uid);
     update();
   }
 
@@ -105,28 +115,32 @@ class ProfileController extends GetxController {
       name: profile.name,
       phone: profile.phone,
     );
+    await _authService?.currentUser?.updateDisplayName(profile.name);
     update();
     AppSnackbar.success('success'.tr, 'profile_updated'.tr);
   }
 
   Future<void> changeThemeMode(ThemeMode mode) async {
+    final uid = _authService?.currentUser?.uid;
     themeMode = mode;
     Get.changeThemeMode(mode);
-    if (mode == ThemeMode.dark) {
-      Get.changeTheme(AppTheme.darkTheme);
-    } else if (mode == ThemeMode.light) {
-      Get.changeTheme(AppTheme.lightTheme);
-    }
     update();
-    await _settingsService.saveThemeMode(mode);
+    await _settingsService.saveThemeMode(mode, uid: uid);
+    await _authService?.updateUserDocument(
+      themeMode: AppSettingsService.themeModeToString(mode),
+    );
     AppSnackbar.success('success'.tr, 'theme_updated'.tr);
   }
 
   Future<void> changeLanguage(Locale newLocale) async {
+    final uid = _authService?.currentUser?.uid;
     locale = newLocale;
     Get.updateLocale(newLocale);
     update();
-    await _settingsService.saveLocale(newLocale);
+    await _settingsService.saveLocale(newLocale, uid: uid);
+    await _authService?.updateUserDocument(
+      language: AppSettingsService.localeToString(newLocale),
+    );
     AppSnackbar.success('success'.tr, 'language_updated'.tr);
   }
 
@@ -152,7 +166,48 @@ class ProfileController extends GetxController {
 
   Future<void> logout() async {
     await _authService?.signOut();
+    _resetLocalState();
     Get.offAllNamed('/login');
+  }
+
+  /// Deletes the current user's backend profile and Firebase Auth account.
+  /// Returns `'requires_recent_login'` if password re-auth is needed.
+  Future<String?> deleteAccount({String? password}) async {
+    if (isDeletingAccount) return null;
+    isDeletingAccount = true;
+    update();
+    try {
+      await _authService?.deleteCurrentAccount(password: password);
+      _resetLocalState();
+      isDeletingAccount = false;
+      update();
+      Get.offAllNamed('/login');
+      AppSnackbar.success('success'.tr, 'account_deleted_msg'.tr);
+      return null;
+    } on FirebaseAuthException catch (e) {
+      isDeletingAccount = false;
+      update();
+      if (e.code == 'requires-recent-login') {
+        return 'requires_recent_login';
+      }
+      AppSnackbar.error('error'.tr, e.message ?? 'delete_account_failed'.tr);
+      return e.code;
+    } on Exception catch (e) {
+      isDeletingAccount = false;
+      update();
+      AppSnackbar.error('error'.tr, e.toString());
+      return 'error';
+    }
+  }
+
+  void _resetLocalState() {
+    profile = const UserProfileModel(
+      name: AppSettingsService.defaultName,
+      phone: AppSettingsService.defaultPhone,
+    );
+    themeMode = ThemeMode.system;
+    locale = const Locale('en', 'US');
+    update();
   }
 
   void selectNavTab(int index) {

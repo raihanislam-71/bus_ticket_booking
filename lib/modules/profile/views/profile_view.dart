@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../home/widgets/home_bottom_nav_bar.dart';
 import '../controllers/profile_controller.dart';
+import '../widgets/delete_account_dialog.dart';
 import '../widgets/profile_dialogs.dart';
 import '../widgets/profile_header.dart';
 import '../widgets/profile_menu_card.dart';
@@ -74,6 +75,8 @@ class ProfileView extends StatelessWidget {
                     onSelectLanguage: () =>
                         showLanguageSelectorDialog(context, controller),
                     onHelpSupport: controller.openHelpSupport,
+                    onDeleteAccount: () =>
+                        showDeleteAccountConfirmDialog(context, controller),
                   ),
                   const SizedBox(height: 28),
                   _buildLogoutButton(context, controller),

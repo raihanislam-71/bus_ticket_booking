@@ -12,19 +12,25 @@ class ProfileMenuItem extends StatelessWidget {
     required this.onTap,
     this.trailingText,
     this.showBadge = false,
+    this.isDanger = false,
   });
 
   final IconData icon;
   final String title;
   final String? trailingText;
   final bool showBadge;
+  final bool isDanger;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final bool isDark = AppTheme.isDark(context);
-    final Color iconColor = isDark ? AppColors.paleBlue : AppColors.navy;
-    final Color textColor = isDark ? AppColors.textLight : AppColors.deepNavy;
+    final Color iconColor = isDanger
+        ? AppColors.dangerRed
+        : (isDark ? AppColors.paleBlue : AppColors.navy);
+    final Color textColor = isDanger
+        ? AppColors.dangerRed
+        : (isDark ? AppColors.textLight : AppColors.deepNavy);
     final Color mutedColor =
         isDark ? AppColors.textMutedDark : AppColors.textMuted;
 
