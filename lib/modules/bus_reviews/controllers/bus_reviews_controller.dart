@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 
 import '../../../core/services/firestore_service.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../home/controllers/home_controller.dart';
 import '../../home/models/bus_model.dart';
 import '../models/bus_review.dart';
 
@@ -104,6 +105,9 @@ class BusReviewsController extends GetxController {
         busId: bus.id,
         review: review,
       );
+      if (Get.isRegistered<HomeController>()) {
+        await Get.find<HomeController>().refreshBuses();
+      }
     } on Exception {
       // Review remains visible locally even if offline.
     }

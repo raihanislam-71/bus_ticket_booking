@@ -13,12 +13,16 @@ class BusDetailsInformation extends StatelessWidget {
   const BusDetailsInformation({
     super.key,
     required this.bus,
+    required this.rating,
+    required this.reviewsLabel,
     required this.origin,
     required this.destination,
     required this.onSeeAllReviews,
   });
 
   final BusModel bus;
+  final double rating;
+  final String reviewsLabel;
   final String origin;
   final String destination;
   final VoidCallback onSeeAllReviews;
@@ -93,7 +97,7 @@ class BusDetailsInformation extends StatelessWidget {
         const Icon(Icons.star_rounded, color: AppColors.orange, size: 20),
         const SizedBox(width: 5),
         Text(
-          '${bus.rating}',
+          '$rating',
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w700,
@@ -103,7 +107,7 @@ class BusDetailsInformation extends StatelessWidget {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            AppTranslator.text(bus.reviewsLabel),
+            AppTranslator.text(reviewsLabel),
             style: TextStyle(fontSize: 14, color: mutedColor),
           ),
         ),

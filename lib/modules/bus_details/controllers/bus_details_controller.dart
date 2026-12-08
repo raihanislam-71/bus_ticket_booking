@@ -1,9 +1,12 @@
 import 'package:get/get.dart';
 
+import '../../../core/services/firestore_service.dart';
 import '../../home/models/bus_model.dart';
 
 class BusDetailsController extends GetxController {
   late final BusModel bus;
+  double? _averageRating;
+  int? _reviewsCount;
 
   @override
   void onInit() {
@@ -17,6 +20,34 @@ class BusDetailsController extends GetxController {
       );
     }
     bus = arguments;
+    _loadReviewSummary();
+  }
+
+  double get displayRating => _averageRating ?? bus.rating;
+
+  String get displayReviewsLabel {
+    final count = _reviewsCount;
+    if (count == null) return bus.reviewsLabel;
+    return '($count ratings)';
+  }
+
+  Future<void> _loadReviewSummary() async {
+    if (!Get.isRegistered<FirestoreService>()) return;
+    try {
+      final reviews =
+          await Get.find<FirestoreService>().fetchBusReviews(bus.id);
+      _reviewsCount = reviews.length;
+      if (reviews.isNotEmpty) {
+        final total = reviews.fold<int>(0, (sum, r) => sum + r.rating);
+        _averageRating =
+            double.parse((total / reviews.length).toStringAsFixed(1));
+      } else {
+        _averageRating = null;
+      }
+      update();
+    } on Exception {
+      // Keep bus model fallback if offline.
+    }
   }
 
   String get origin => _routePlaces.first;
@@ -34,7 +65,8 @@ class BusDetailsController extends GetxController {
     Get.toNamed('/select-seats', arguments: bus);
   }
 
-  void showAllReviews() {
-    Get.toNamed('/bus-reviews', arguments: bus);
+  Future<void> showAllReviews() async {
+    await Get.toNamed('/bus-reviews', arguments: bus);
+    await _loadReviewSummary();
   }
 }
