@@ -159,7 +159,8 @@ service cloud.firestore {
     function isValidUser(data, uid) {
       return hasOnlyAllowedFields([
                'uid', 'name', 'phone', 'email', 'photoUrl',
-               'role', 'couponUsage', 'createdAt', 'updatedAt'
+               'role', 'couponUsage', 'newUserCouponBlocked',
+               'themeMode', 'language', 'createdAt', 'updatedAt'
              ]) &&
              hasRequiredFields(['uid', 'name', 'role', 'createdAt', 'updatedAt']) &&
              data.uid is string && data.uid == uid &&
@@ -169,6 +170,9 @@ service cloud.firestore {
              (!('photoUrl' in data) || data.photoUrl == null || isValidUrl(data.photoUrl)) &&
              data.role == 'user' &&
              (!('couponUsage' in data) || (data.couponUsage is map && data.couponUsage.size() <= 100)) &&
+             (!('newUserCouponBlocked' in data) || data.newUserCouponBlocked is bool) &&
+             (!('themeMode' in data) || data.themeMode in ['system', 'light', 'dark']) &&
+             (!('language' in data) || data.language in ['en_US', 'bn_BD']) &&
              data.createdAt is timestamp &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
@@ -288,6 +292,14 @@ service cloud.firestore {
       allow update: if isOwner(uid) &&
                        isValidUser(request.resource.data, uid) &&
                        areImmutableFieldsUnchanged(['uid', 'role', 'createdAt']);
+      allow delete: if isOwner(uid);
+    }
+
+    // Persistent coupon claim history (survives account deletion to prevent
+    // re-claiming new-user coupons on re-registration).
+    match /coupon_claims/{claimId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated();
       allow delete: if false;
     }
 
