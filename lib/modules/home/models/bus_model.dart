@@ -105,4 +105,33 @@ class BusModel {
           : const [],
     );
   }
+
+  BusModel copyWith({
+    double? rating,
+    String? reviewsLabel,
+  }) {
+    return BusModel(
+      id: id,
+      name: name,
+      route: route,
+      departs: departs,
+      arrives: arrives,
+      duration: duration,
+      distance: distance,
+      imagePath: imagePath,
+      rating: rating ?? this.rating,
+      reviewsLabel: reviewsLabel ?? this.reviewsLabel,
+      price: price,
+      oldPrice: oldPrice,
+      currency: currency,
+      category: category,
+      boardingPoint: boardingPoint,
+      dropOffPoint: dropOffPoint,
+      stops: stops,
+      totalSeats: totalSeats,
+      seatsPerRow: seatsPerRow,
+      lastRowSeats: lastRowSeats,
+      customFeatures: customFeatures,
+    );
+  }
 }

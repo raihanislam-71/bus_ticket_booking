@@ -45,6 +45,16 @@ class HomeController extends GetxController {
     );
   }
 
+  Future<void> refreshBuses() async {
+    if (!Get.isRegistered<FirestoreService>()) return;
+    try {
+      allBuses = await Get.find<FirestoreService>().fetchActiveBuses();
+      update();
+    } on Exception {
+      // Keep existing list if refresh fails.
+    }
+  }
+
   List<BusModel> get visibleBuses => _filterByQuery(allBuses);
 
   List<BusModel> busesByCategory(String category) {

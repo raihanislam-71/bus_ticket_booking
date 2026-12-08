@@ -1,8 +1,10 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
+import '../../../core/services/app_settings_service.dart';
 import '../../../core/widgets/app_button.dart';
 import '../../profile/controllers/profile_controller.dart';
 import '../controllers/bus_reviews_controller.dart';
@@ -24,10 +26,29 @@ class _WriteReviewViewState extends State<WriteReviewView> {
   @override
   void initState() {
     super.initState();
-    final String initialName = Get.isRegistered<ProfileController>()
-        ? Get.find<ProfileController>().profile.name
-        : '';
-    _nameController = TextEditingController(text: initialName);
+    final authName = FirebaseAuth.instance.currentUser?.displayName?.trim() ?? '';
+    _nameController = TextEditingController(text: authName);
+    _loadCurrentUserName();
+  }
+
+  Future<void> _loadCurrentUserName() async {
+    if (Get.isRegistered<ProfileController>()) {
+      final profileController = Get.find<ProfileController>();
+      await profileController.loadSettings();
+      final name = profileController.profile.name.trim();
+      if (mounted && name.isNotEmpty && _nameController.text.trim().isEmpty) {
+        _nameController.text = name;
+      } else if (mounted &&
+          name.isNotEmpty &&
+          name != AppSettingsService.defaultName) {
+        _nameController.text = name;
+      }
+      return;
+    }
+    final saved = await AppSettingsService().getUserProfile();
+    if (mounted && saved.name.trim().isNotEmpty) {
+      _nameController.text = saved.name.trim();
+    }
   }
 
   @override
