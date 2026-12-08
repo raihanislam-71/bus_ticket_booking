@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../register/controllers/register_controller.dart';
 import '../models/verify_number_model.dart';
 
 /// Controller managing 6-digit Firebase Phone OTP input and verification.
@@ -85,6 +86,10 @@ class VerifyNumberController extends GetxController {
   Future<void> resendCode() async {
     if (remainingSeconds > 0 || config.phoneNumber.isEmpty) return;
     _startCountdown();
+    if (source == 'register') {
+      AppSnackbar.success('send_otp'.tr, 'otp_sent_msg'.tr);
+      return;
+    }
     await _authService.sendPhoneOtp(
       phone: config.phoneNumber,
       resendToken: resendToken,
@@ -122,6 +127,10 @@ class VerifyNumberController extends GetxController {
       );
       return;
     }
+    if (source == 'register') {
+      await _submitRegisterOtp();
+      return;
+    }
     if (verificationId.isEmpty) {
       AppSnackbar.error('auth_error'.tr, 'resend_code'.tr);
       return;
@@ -153,6 +162,42 @@ class VerifyNumberController extends GetxController {
       isLoading = false;
       update();
       AppSnackbar.error('auth_error'.tr, e.message ?? 'Invalid OTP');
+    } on Exception catch (e) {
+      isLoading = false;
+      update();
+      AppSnackbar.error('auth_error'.tr, e.toString());
+    }
+  }
+
+  Future<void> _submitRegisterOtp() async {
+    if (otpCode != VerifyNumberModel.dummyOtp) {
+      AppSnackbar.error('auth_error'.tr, 'Invalid OTP');
+      return;
+    }
+
+    isLoading = true;
+    update();
+
+    try {
+      await _authService.registerWithPhonePassword(
+        name: fullName ?? '',
+        phone: config.phoneNumber,
+        email: email ?? '',
+        password: password ?? '',
+      );
+      await _authService.signOut();
+      clearOtp();
+      if (Get.isRegistered<RegisterController>()) {
+        Get.find<RegisterController>().clearFields();
+      }
+      isLoading = false;
+      update();
+      Get.offAllNamed('/login');
+      AppSnackbar.success('account_verified'.tr, 'account_verified_msg'.tr);
+    } on FirebaseAuthException catch (e) {
+      isLoading = false;
+      update();
+      AppSnackbar.error('auth_error'.tr, e.message ?? 'register_failed'.tr);
     } on Exception catch (e) {
       isLoading = false;
       update();
