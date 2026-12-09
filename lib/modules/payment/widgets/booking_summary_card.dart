@@ -1,4 +1,3 @@
-import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
@@ -11,10 +10,12 @@ class BookingSummaryCard extends StatelessWidget {
   const BookingSummaryCard({
     super.key,
     required this.bus,
+    required this.travelDate,
     required this.departureTotal,
   });
 
   final BusModel bus;
+  final String travelDate;
   final String departureTotal;
 
   @override
@@ -55,7 +56,7 @@ class BookingSummaryCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  AppTranslator.text(bus.name),
+                  AppTranslator.text(bus.route),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -64,22 +65,26 @@ class BookingSummaryCard extends StatelessWidget {
                     color: titleColor,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
-                  AppTranslator.text(bus.route),
+                  AppTranslator.text(bus.name),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13,
-                    color: titleColor,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.mutedColor(context),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${'departs'.tr} ${bus.departs}',
+                  '$travelDate • ${bus.departs}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12,
-                    color: AppTheme.mutedColor(context),
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.iconColor(context),
                   ),
                 ),
                 const SizedBox(height: 6),

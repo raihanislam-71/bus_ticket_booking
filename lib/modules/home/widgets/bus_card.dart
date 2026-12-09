@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
+import '../../../core/utils/travel_date_helper.dart';
 import '../../../core/widgets/cloudinary_image.dart';
 import '../models/bus_model.dart';
 
@@ -13,11 +14,13 @@ class BusCard extends StatelessWidget {
     required this.bus,
     required this.onTap,
     this.width,
+    this.travelDate,
   });
 
   final BusModel bus;
   final VoidCallback onTap;
   final double? width;
+  final DateTime? travelDate;
 
   @override
   Widget build(BuildContext context) {
@@ -44,15 +47,7 @@ class BusCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: AppBusImage(
-                  imagePath: bus.imagePath,
-                  width: 108,
-                  height: 146,
-                  fit: BoxFit.cover,
-                ),
-              ),
+              _buildBusImage(),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(
@@ -60,26 +55,17 @@ class BusCard extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      AppTranslator.text(bus.name),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: AppTheme.titleColor(context),
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
                       AppTranslator.text(bus.route),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w700,
                         color: AppTheme.titleColor(context),
                       ),
                     ),
+                    const SizedBox(height: 6),
+                    _buildDateRow(context),
                     const SizedBox(height: 8),
                     _buildScheduleRow(context),
                     const SizedBox(height: 8),
@@ -93,6 +79,78 @@ class BusCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  String? get _imageCategoryTag {
+    final lower = bus.category.trim().toLowerCase();
+    if (lower.contains('non ac') || lower.contains('non-ac')) return null;
+    if (lower.contains('sleeper')) return 'Sleeper';
+    if (lower.contains('ac')) return 'AC';
+    return null;
+  }
+
+  Widget _buildBusImage() {
+    final tag = _imageCategoryTag;
+    return Stack(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: AppBusImage(
+            imagePath: bus.imagePath,
+            width: 108,
+            height: 150,
+            fit: BoxFit.cover,
+          ),
+        ),
+        if (tag != null)
+          Positioned(
+            top: 8,
+            left: 8,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
+              decoration: BoxDecoration(
+                color: AppColors.deepNavy.withValues(alpha: 0.85),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: AppColors.white.withValues(alpha: 0.22),
+                ),
+              ),
+              child: Text(
+                tag,
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.white,
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildDateRow(BuildContext context) {
+    final effectiveDate = travelDate ?? bus.nextTripDate() ?? DateTime.now();
+    final Color dateColor =
+        AppTheme.isDark(context) ? AppColors.white : Colors.black;
+    return Row(
+      children: [
+        Icon(Icons.calendar_today_rounded, color: dateColor, size: 14),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            TravelDateHelper.formatDisplayDate(effectiveDate),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              color: dateColor,
+            ),
+          ),
+        ),
+      ],
     );
   }
 

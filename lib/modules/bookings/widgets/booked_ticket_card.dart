@@ -91,7 +91,7 @@ class BookedTicketCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                AppTranslator.text(ticket.busName),
+                AppTranslator.text(ticket.route),
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -100,7 +100,7 @@ class BookedTicketCard extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                AppTranslator.text(ticket.route),
+                AppTranslator.text(ticket.busName),
                 style: TextStyle(
                   fontSize: 14,
                   color: mutedColor,
