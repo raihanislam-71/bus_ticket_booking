@@ -1,6 +1,7 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../controllers/e_ticket_controller.dart';
 import '../widgets/ticket_action_buttons.dart';
@@ -49,20 +50,33 @@ class ETicketView extends StatelessWidget {
               child: Column(
                 children: [
                   const SizedBox(height: 8),
-                  const SuccessIconAnimation(),
+                  if (controller.isExpired)
+                    const Icon(
+                      Icons.event_busy_rounded,
+                      color: AppColors.dangerRed,
+                      size: 64,
+                    )
+                  else
+                    const SuccessIconAnimation(),
                   const SizedBox(height: 12),
                   Text(
-                    'booking_confirmed'.tr,
+                    controller.isExpired
+                        ? 'ticket_expired_title'.tr
+                        : 'booking_confirmed'.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 23,
                       fontWeight: FontWeight.w800,
-                      color: titleColor,
+                      color: controller.isExpired
+                          ? AppColors.dangerRed
+                          : titleColor,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'demo_booking_ready'.tr,
+                    controller.isExpired
+                        ? 'ticket_expired_msg'.tr
+                        : 'demo_booking_ready'.tr,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 16,
@@ -88,6 +102,16 @@ class ETicketView extends StatelessWidget {
                     style: TextStyle(fontSize: 15, color: subtitleColor),
                   ),
                   const SizedBox(height: 12),
+                  Text(
+                    '${'travel_date_label'.tr}: ${controller.travelDateLabel}',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: titleColor,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
                   Text(
                     '${'seats_label'.tr}: ${controller.selectedSeatsLabel}',
                     style: TextStyle(

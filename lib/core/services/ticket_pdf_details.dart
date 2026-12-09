@@ -71,7 +71,7 @@ class TicketPdfDetails {
         child: _journeyDetail(
           'calendar',
           'Date',
-          _formatDate(ticket.createdAt),
+          ticket.formattedPdfTravelDate,
         ),
       ),
       pw.Container(width: 1, height: 28, color: TicketPdfStyle.paleBlue),
@@ -169,21 +169,4 @@ class TicketPdfDetails {
     ),
   );
 
-  static String _formatDate(DateTime date) {
-    const months = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
 }

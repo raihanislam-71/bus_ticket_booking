@@ -62,6 +62,27 @@ class BookedTicketCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (ticket.isExpired) ...[
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.dangerRed.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        'ticket_expired'.tr,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.dangerRed,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   Icon(
                     Icons.chevron_right_rounded,
                     color: mutedColor,
@@ -110,7 +131,16 @@ class BookedTicketCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                '${'departure_label'.tr}: ${ticket.departureTime}',
+                '${'travel_date_label'.tr}: ${ticket.formattedTravelDate}',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                  color: titleColor,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${'departure_label'.tr}: ${ticket.departureTime} • ${ticket.arrivalTime}',
                 style: TextStyle(
                   fontSize: 12,
                   color: mutedColor,

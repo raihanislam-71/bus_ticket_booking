@@ -12,6 +12,8 @@ class ETicketController extends GetxController {
 
   String get bookingId => ticket.bookingId;
   String get selectedSeatsLabel => ticket.seats.join(', ');
+  String get travelDateLabel => ticket.formattedTravelDate;
+  bool get isExpired => ticket.isExpired;
 
   @override
   void onInit() {
