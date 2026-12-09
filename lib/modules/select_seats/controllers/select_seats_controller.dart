@@ -5,8 +5,8 @@ import 'package:get/get.dart';
 import '../../../core/constants/app_assets.dart';
 import '../../../core/services/firestore_service.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/travel_date_helper.dart';
 import '../../home/models/bus_model.dart';
-import '../../search_buses/controllers/search_buses_controller.dart';
 import '../models/seat_model.dart';
 
 /// Controller managing seat layout from bus config and live Firestore seat state.
@@ -64,14 +64,16 @@ class SelectSeatsController extends GetxController {
 
   String _resolveTravelDate(dynamic args) {
     if (args is Map && args['travelDate'] is String) {
-      return args['travelDate'] as String;
-    }
-    if (Get.isRegistered<SearchBusesController>()) {
-      final dt = Get.find<SearchBusesController>().travelDate;
-      if (dt != null) return FirestoreService.formatTravelDate(dt);
+      final raw = (args['travelDate'] as String).trim();
+      if (raw.isNotEmpty) return raw;
     }
     return FirestoreService.formatTravelDate(DateTime.now());
   }
+
+  String get formattedTravelDate => TravelDateHelper.formatDisplayFromRaw(
+    travelDate,
+    fallback: DateTime.now(),
+  );
 
   void _listenToBookedSeats() {
     if (!Get.isRegistered<FirestoreService>()) return;
@@ -158,6 +160,11 @@ class SelectSeatsController extends GetxController {
   }
 
   void proceedToPassengerDetails() {
+    final parsed = TravelDateHelper.parseStorageDate(travelDate);
+    if (parsed == null || !TravelDateHelper.isWithinBookingWindow(parsed)) {
+      AppSnackbar.error('error'.tr, 'booking_window_error'.tr);
+      return;
+    }
     if (selectedSeatNumbers.isEmpty) {
       AppSnackbar.error('no_seat_title'.tr, 'select_one_seat'.tr);
       return;

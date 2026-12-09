@@ -1,9 +1,9 @@
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/localization/app_translator.dart';
 import '../../../core/utils/app_navigation.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/travel_date_helper.dart';
 import '../../home/controllers/home_controller.dart';
 import '../../home/models/bus_model.dart';
 
@@ -27,66 +27,16 @@ class SearchBusesController extends GetxController {
     'Cumilla',
   ];
 
-  static const List<String> _weekdays = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
-  static const List<String> _months = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
-  ];
-  static const List<String> _bnWeekdays = [
-    'সোম',
-    'মঙ্গল',
-    'বুধ',
-    'বৃহঃ',
-    'শুক্র',
-    'শনি',
-    'রবি',
-  ];
-  static const List<String> _bnMonths = [
-    'জানু',
-    'ফেব্রু',
-    'মার্চ',
-    'এপ্রিল',
-    'মে',
-    'জুন',
-    'জুলাই',
-    'আগস্ট',
-    'সেপ্টে',
-    'অক্টো',
-    'নভে',
-    'ডিসে',
-  ];
+  String get formattedDate => travelDate == null
+      ? ''
+      : TravelDateHelper.formatDisplayDate(travelDate!);
 
-  String get formattedDate =>
-      travelDate == null ? '' : _formatDate(travelDate!);
+  String get formattedReturnDate => returnDate == null
+      ? ''
+      : TravelDateHelper.formatDisplayDate(returnDate!);
 
-  String get formattedReturnDate =>
-      returnDate == null ? '' : _formatDate(returnDate!);
-
-  String _formatDate(DateTime date) {
-    final weekdays = AppTranslator.isBangla ? _bnWeekdays : _weekdays;
-    final months = AppTranslator.isBangla ? _bnMonths : _months;
-    final dayName = weekdays[date.weekday - 1];
-    final monthName = months[date.month - 1];
-    return '$dayName, ${date.day} $monthName ${date.year}';
-  }
+  String get selectedStorageDate =>
+      TravelDateHelper.formatStorageDate(travelDate ?? DateTime.now());
 
   void _clearResults() {
     hasSearched = false;
@@ -94,19 +44,19 @@ class SearchBusesController extends GetxController {
   }
 
   List<BusModel> _computeMatchingBuses() {
+    final targetDate = travelDate;
+    if (targetDate == null) return [];
     final homeBuses = Get.isRegistered<HomeController>()
         ? Get.find<HomeController>().allBuses
         : <BusModel>[];
 
-    final routeMatches = homeBuses
-        .where(
-          (bus) =>
-              bus.route.toLowerCase().contains(fromCity.toLowerCase()) &&
-              bus.route.toLowerCase().contains(toCity.toLowerCase()),
-        )
-        .toList();
-
-    return routeMatches.isNotEmpty ? routeMatches : homeBuses;
+    final now = DateTime.now();
+    return homeBuses.where((bus) {
+      final matchesRoute =
+          bus.route.toLowerCase().contains(fromCity.toLowerCase()) &&
+          bus.route.toLowerCase().contains(toCity.toLowerCase());
+      return matchesRoute && bus.runsOnDate(targetDate, now: now);
+    }).toList();
   }
 
   void setTripType(bool roundTrip) {
@@ -138,17 +88,26 @@ class SearchBusesController extends GetxController {
   }
 
   Future<void> pickTravelDate(BuildContext context) async {
-    final DateTime initial = travelDate ?? DateTime.now();
+    final today = TravelDateHelper.dateOnly(DateTime.now());
+    final maxDate = today.add(
+      const Duration(days: TravelDateHelper.maxAdvanceBookingDays),
+    );
+    var initial = travelDate ?? today;
+    if (initial.isBefore(today)) initial = today;
+    if (initial.isAfter(maxDate)) initial = maxDate;
+
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
-      firstDate: DateTime(2024),
-      lastDate: DateTime(2030),
+      firstDate: today,
+      lastDate: maxDate,
     );
     if (picked != null) {
       travelDate = picked;
       if (returnDate != null && returnDate!.isBefore(picked)) {
-        returnDate = picked.add(const Duration(days: 1));
+        returnDate = picked.isBefore(maxDate)
+            ? picked.add(const Duration(days: 1))
+            : maxDate;
       }
       _clearResults();
       update();
@@ -156,16 +115,24 @@ class SearchBusesController extends GetxController {
   }
 
   Future<void> pickReturnDate(BuildContext context) async {
-    final DateTime minDate = travelDate ?? DateTime.now();
-    final DateTime initial =
+    final today = TravelDateHelper.dateOnly(DateTime.now());
+    final maxDate = today.add(
+      const Duration(days: TravelDateHelper.maxAdvanceBookingDays),
+    );
+    final minDate = (travelDate != null && !travelDate!.isBefore(today))
+        ? travelDate!
+        : today;
+    var initial =
         (returnDate == null || returnDate!.isBefore(minDate))
             ? minDate
             : returnDate!;
+    if (initial.isAfter(maxDate)) initial = maxDate;
+
     final picked = await showDatePicker(
       context: context,
       initialDate: initial,
       firstDate: minDate,
-      lastDate: DateTime(2030),
+      lastDate: maxDate,
     );
     if (picked != null) {
       returnDate = picked;
@@ -184,6 +151,11 @@ class SearchBusesController extends GetxController {
     }
     if (fromCity == toCity) {
       AppSnackbar.error('error'.tr, 'same_city_error'.tr);
+      return;
+    }
+    if (!TravelDateHelper.isWithinBookingWindow(travelDate!) ||
+        (isRoundTrip && !TravelDateHelper.isWithinBookingWindow(returnDate!))) {
+      AppSnackbar.error('error'.tr, 'booking_window_error'.tr);
       return;
     }
     hasSearched = true;

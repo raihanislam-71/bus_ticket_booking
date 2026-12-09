@@ -89,28 +89,43 @@ class SelectSeatsView extends StatelessWidget {
 
   Widget _busHeader(BuildContext context, SelectSeatsController c) {
     final Color titleColor = AppTheme.titleColor(context);
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final Color mutedColor = AppTheme.mutedColor(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Text(
-            AppTranslator.text(c.bus.name),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-              color: titleColor,
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                AppTranslator.text(c.bus.name),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: titleColor,
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: 12),
+            Text(
+              c.formattedUnitPrice,
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: titleColor,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 12),
+        const SizedBox(height: 4),
         Text(
-          c.formattedUnitPrice,
+          c.formattedTravelDate,
           style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: titleColor,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: mutedColor,
           ),
         ),
       ],
