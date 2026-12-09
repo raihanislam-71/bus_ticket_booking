@@ -6,51 +6,15 @@ class TravelDateHelper {
 
   static const int maxAdvanceBookingDays = 15;
 
-  static const List<String> _enWeekdays = [
-    'Mon',
-    'Tue',
-    'Wed',
-    'Thu',
-    'Fri',
-    'Sat',
-    'Sun',
-  ];
+  static const List<String> _enWeekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   static const List<String> _enMonths = [
-    'Jan',
-    'Feb',
-    'Mar',
-    'Apr',
-    'May',
-    'Jun',
-    'Jul',
-    'Aug',
-    'Sep',
-    'Oct',
-    'Nov',
-    'Dec',
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
   ];
-  static const List<String> _bnWeekdays = [
-    'সোম',
-    'মঙ্গল',
-    'বুধ',
-    'বৃহঃ',
-    'শুক্র',
-    'শনি',
-    'রবি',
-  ];
+  static const List<String> _bnWeekdays = ['সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি', 'রবি'];
   static const List<String> _bnMonths = [
-    'জানু',
-    'ফেব্রু',
-    'মার্চ',
-    'এপ্রিল',
-    'মে',
-    'জুন',
-    'জুলাই',
-    'আগস্ট',
-    'সেপ্টে',
-    'অক্টো',
-    'নভে',
-    'ডিসে',
+    'জানু', 'ফেব্রু', 'মার্চ', 'এপ্রিল', 'মে', 'জুন',
+    'জুলাই', 'আগস্ট', 'সেপ্টে', 'অক্টো', 'নভে', 'ডিসে',
   ];
 
   static DateTime dateOnly(DateTime dt) => DateTime(dt.year, dt.month, dt.day);
@@ -116,6 +80,63 @@ class TravelDateHelper {
     final diff = target.difference(base).inDays;
     if (startDate != null && diff < 0) return false;
     return diff.abs() % intervalDays == 0;
+  }
+
+  static bool isDeparturePassed({
+    required DateTime date,
+    required String departureTime,
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    final targetDay = dateOnly(date);
+    final today = dateOnly(current);
+    if (targetDay.isBefore(today)) return true;
+    if (targetDay.isAfter(today)) return false;
+
+    final depMins = parseTimeMinutes(departureTime);
+    if (depMins == null) return false;
+    final departureDt = DateTime(
+      today.year,
+      today.month,
+      today.day,
+      depMins ~/ 60,
+      depMins % 60,
+    );
+    return !current.isBefore(departureDt);
+  }
+
+  static DateTime? nextTripDate({
+    required int intervalDays,
+    required String departureTime,
+    int maxAdvanceDays = maxAdvanceBookingDays,
+    DateTime? startDate,
+    DateTime? now,
+  }) {
+    final current = now ?? DateTime.now();
+    final today = dateOnly(current);
+    final effectiveMax = maxAdvanceDays.clamp(1, maxAdvanceBookingDays);
+
+    for (var offset = 0; offset <= effectiveMax; offset++) {
+      final candidate = today.add(Duration(days: offset));
+      final runs = busRunsOnDate(
+        targetDate: candidate,
+        intervalDays: intervalDays,
+        maxAdvanceDays: effectiveMax,
+        startDate: startDate,
+        now: current,
+      );
+      if (!runs) continue;
+      if (offset == 0 &&
+          isDeparturePassed(
+            date: candidate,
+            departureTime: departureTime,
+            now: current,
+          )) {
+        continue;
+      }
+      return candidate;
+    }
+    return null;
   }
 
   static int? parseTimeMinutes(String raw) {

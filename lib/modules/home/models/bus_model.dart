@@ -66,6 +66,16 @@ class BusModel {
     );
   }
 
+  DateTime? nextTripDate({DateTime? now}) {
+    return TravelDateHelper.nextTripDate(
+      intervalDays: scheduleIntervalDays,
+      departureTime: departs,
+      maxAdvanceDays: advanceBookingDays,
+      startDate: scheduleStartDate,
+      now: now,
+    );
+  }
+
   String get formattedPrice => '$currency $price';
   String? get formattedOldPrice =>
       oldPrice != null ? '$currency $oldPrice' : null;
@@ -103,7 +113,7 @@ class BusModel {
       imagePath: (data['imageUrl'] as String?) ??
           (data['imagePath'] as String?) ??
           '',
-      rating: (data['rating'] as num?)?.toDouble() ?? 4.5,
+      rating: (data['rating'] as num?)?.toDouble() ?? 0.0,
       reviewsLabel: label,
       price: (data['price'] as num?)?.toInt() ?? 0,
       oldPrice: (data['oldPrice'] as num?)?.toInt(),

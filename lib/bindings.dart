@@ -7,6 +7,7 @@ import 'core/services/firebase_auth_service.dart';
 import 'core/services/firestore_service.dart';
 import 'core/services/local_notification_service.dart';
 import 'core/services/notification_service.dart';
+import 'core/services/secure_storage_service.dart';
 import 'core/services/ticket_document_service.dart';
 import 'modules/forgot_password/controllers/forgot_password_controller.dart';
 import 'modules/login/controllers/login_controller.dart';
@@ -25,6 +26,7 @@ class AppBindings extends Bindings {
   }
 
   void _registerServices() {
+    Get.put<SecureStorageService>(SecureStorageService(), permanent: true);
     Get.put<FirebaseAuthService>(FirebaseAuthService(), permanent: true);
     Get.put<FirestoreService>(FirestoreService(), permanent: true);
     Get.put<LocalNotificationService>(

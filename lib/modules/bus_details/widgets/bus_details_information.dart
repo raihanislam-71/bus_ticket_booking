@@ -52,16 +52,18 @@ class BusDetailsInformation extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              AppTranslator.text(bus.name),
+              AppTranslator.text(bus.route),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 25,
+                fontSize: 24,
                 height: 1.15,
                 fontWeight: FontWeight.w800,
                 color: titleColor,
               ),
             ),
+            const SizedBox(height: 8),
+            _busNameAndTagRow(context, titleColor),
             const SizedBox(height: 10),
             _ratingRow(context),
             const SizedBox(height: 10),
@@ -90,6 +92,75 @@ class BusDetailsInformation extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  String? get _categoryTag {
+    final lower = bus.category.trim().toLowerCase();
+    if (lower.contains('non ac') || lower.contains('non-ac')) return null;
+    if (lower.contains('sleeper')) return 'Sleeper';
+    if (lower.contains('ac')) return 'AC';
+    return null;
+  }
+
+  Widget _busNameAndTagRow(BuildContext context, Color titleColor) {
+    final tag = _categoryTag;
+    final bool isDark = AppTheme.isDark(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: Text(
+            AppTranslator.text(bus.name),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: titleColor,
+            ),
+          ),
+        ),
+        if (tag != null) ...[
+          const SizedBox(width: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.blue : AppColors.navy,
+              borderRadius: BorderRadius.circular(20),
+              boxShadow: [
+                BoxShadow(
+                  color: (isDark ? AppColors.blue : AppColors.navy)
+                      .withValues(alpha: 0.25),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  tag == 'Sleeper'
+                      ? Icons.airline_seat_flat_rounded
+                      : Icons.ac_unit_rounded,
+                  color: AppColors.white,
+                  size: 16,
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  tag,
+                  style: const TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 

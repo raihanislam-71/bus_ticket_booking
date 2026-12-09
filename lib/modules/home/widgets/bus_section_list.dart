@@ -83,7 +83,7 @@ class BusSectionList extends StatelessWidget {
               final double cardWidth =
                   (constraints.maxWidth * 0.88).clamp(335.0, 380.0);
               return SizedBox(
-                height: 190,
+                height: 206,
                 child: ListView.builder(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(
