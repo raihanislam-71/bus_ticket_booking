@@ -13,6 +13,7 @@ class BusDetailsInformation extends StatelessWidget {
   const BusDetailsInformation({
     super.key,
     required this.bus,
+    required this.travelDateLabel,
     required this.rating,
     required this.reviewsLabel,
     required this.origin,
@@ -21,6 +22,7 @@ class BusDetailsInformation extends StatelessWidget {
   });
 
   final BusModel bus;
+  final String travelDateLabel;
   final double rating;
   final String reviewsLabel;
   final String origin;
@@ -62,7 +64,9 @@ class BusDetailsInformation extends StatelessWidget {
             ),
             const SizedBox(height: 10),
             _ratingRow(context),
-            const SizedBox(height: 14),
+            const SizedBox(height: 10),
+            _dateRow(context),
+            const SizedBox(height: 12),
             _price(context),
             const SizedBox(height: 20),
             BusRouteCard(bus: bus, origin: origin, destination: destination),
@@ -86,6 +90,24 @@ class BusDetailsInformation extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _dateRow(BuildContext context) {
+    final Color accent = AppTheme.iconColor(context);
+    return Row(
+      children: [
+        Icon(Icons.calendar_today_rounded, color: accent, size: 16),
+        const SizedBox(width: 6),
+        Text(
+          travelDateLabel,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.titleColor(context),
+          ),
+        ),
+      ],
     );
   }
 

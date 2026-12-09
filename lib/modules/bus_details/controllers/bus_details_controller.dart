@@ -1,10 +1,12 @@
 import 'package:get/get.dart';
 
 import '../../../core/services/firestore_service.dart';
+import '../../../core/utils/travel_date_helper.dart';
 import '../../home/models/bus_model.dart';
 
 class BusDetailsController extends GetxController {
   late final BusModel bus;
+  late final String travelDate;
   double? _averageRating;
   int? _reviewsCount;
 
@@ -12,16 +14,29 @@ class BusDetailsController extends GetxController {
   void onInit() {
     super.onInit();
     final arguments = Get.arguments;
-    if (arguments is! BusModel) {
+    if (arguments is BusModel) {
+      bus = arguments;
+      travelDate = TravelDateHelper.formatStorageDate(DateTime.now());
+    } else if (arguments is Map && arguments['bus'] is BusModel) {
+      bus = arguments['bus'] as BusModel;
+      final rawDate = arguments['travelDate'];
+      travelDate = rawDate is String && rawDate.trim().isNotEmpty
+          ? rawDate.trim()
+          : TravelDateHelper.formatStorageDate(DateTime.now());
+    } else {
       throw ArgumentError.value(
         arguments,
         'arguments',
         'Bus details requires a BusModel.',
       );
     }
-    bus = arguments;
     _loadReviewSummary();
   }
+
+  String get formattedTravelDate => TravelDateHelper.formatDisplayFromRaw(
+    travelDate,
+    fallback: DateTime.now(),
+  );
 
   double get displayRating => _averageRating ?? bus.rating;
 
@@ -62,7 +77,10 @@ class BusDetailsController extends GetxController {
   }
 
   void selectSeats() {
-    Get.toNamed('/select-seats', arguments: bus);
+    Get.toNamed(
+      '/select-seats',
+      arguments: {'bus': bus, 'travelDate': travelDate},
+    );
   }
 
   Future<void> showAllReviews() async {

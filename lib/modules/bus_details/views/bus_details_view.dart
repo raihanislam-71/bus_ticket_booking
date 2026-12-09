@@ -28,6 +28,7 @@ class BusDetailsView extends StatelessWidget {
                 ),
                 BusDetailsInformation(
                   bus: controller.bus,
+                  travelDateLabel: controller.formattedTravelDate,
                   rating: controller.displayRating,
                   reviewsLabel: controller.displayReviewsLabel,
                   origin: controller.origin,

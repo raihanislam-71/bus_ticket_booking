@@ -48,17 +48,23 @@ class BusSeatLayout extends StatelessWidget {
                     _cockpit(context),
                     const SizedBox(height: 10),
                     Expanded(
-                      child: Column(
-                        children: List.generate(totalRowCount, (row) {
-                          final isLast =
-                              lastRowSeatCount > 0 && row == totalRowCount - 1;
-                          return Expanded(
-                            child: Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: _buildRow(row, isLast),
-                            ),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final slotWidth = (constraints.maxWidth - 4 * 8) / 5;
+                          return Column(
+                            children: List.generate(totalRowCount, (row) {
+                              final isLast =
+                                  lastRowSeatCount > 0 &&
+                                  row == totalRowCount - 1;
+                              return Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(bottom: 8),
+                                  child: _buildRow(row, isLast, slotWidth),
+                                ),
+                              );
+                            }),
                           );
-                        }),
+                        },
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -73,13 +79,14 @@ class BusSeatLayout extends StatelessWidget {
     );
   }
 
-  Widget _buildRow(int row, bool isLast) {
+  Widget _buildRow(int row, bool isLast, double slotWidth) {
     final base = row * seatsPerRow;
     final count = isLast ? lastRowSeatCount : seatsPerRow;
     final bool fillAisle = isLast && count == _gridCols;
 
     int seatIdx = 0;
     return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: List.generate(_gridCols, (col) {
         final bool isAisle = !fillAisle && col == _aisleCol;
@@ -87,11 +94,9 @@ class BusSeatLayout extends StatelessWidget {
             ? _seatTile(seats[base + seatIdx++])
             : const SizedBox.shrink();
 
-        return Expanded(
-          child: Padding(
-            padding: EdgeInsets.only(right: col < _gridCols - 1 ? 8 : 0),
-            child: child,
-          ),
+        return Padding(
+          padding: EdgeInsets.only(right: col < _gridCols - 1 ? 8 : 0),
+          child: SizedBox(width: slotWidth, child: child),
         );
       }),
     );
