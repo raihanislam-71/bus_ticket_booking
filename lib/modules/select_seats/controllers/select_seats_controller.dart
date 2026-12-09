@@ -67,7 +67,9 @@ class SelectSeatsController extends GetxController {
       final raw = (args['travelDate'] as String).trim();
       if (raw.isNotEmpty) return raw;
     }
-    return FirestoreService.formatTravelDate(DateTime.now());
+    return FirestoreService.formatTravelDate(
+      bus.nextTripDate() ?? DateTime.now(),
+    );
   }
 
   String get formattedTravelDate => TravelDateHelper.formatDisplayFromRaw(

@@ -17,12 +17,17 @@ class HomeController extends GetxController {
   bool isLoading = true;
   List<BusModel> allBuses = [];
   StreamSubscription<List<BusModel>>? _busesSub;
+  Timer? _clockTimer;
 
   @override
   void onInit() {
     super.onInit();
     searchController = TextEditingController();
     _listenToBuses();
+    _clockTimer = Timer.periodic(
+      const Duration(seconds: 30),
+      (_) => update(),
+    );
   }
 
   void _listenToBuses() {
@@ -55,16 +60,16 @@ class HomeController extends GetxController {
     }
   }
 
-  List<BusModel> get _todayBuses {
+  List<BusModel> get _upcomingBuses {
     final now = DateTime.now();
-    return allBuses.where((bus) => bus.runsOnDate(now, now: now)).toList();
+    return allBuses.where((bus) => bus.nextTripDate(now: now) != null).toList();
   }
 
-  List<BusModel> get visibleBuses => _filterByQuery(_todayBuses);
+  List<BusModel> get visibleBuses => _filterByQuery(_upcomingBuses);
 
   List<BusModel> busesByCategory(String category) {
     final categoryBuses =
-        _todayBuses.where((bus) => bus.category == category);
+        _upcomingBuses.where((bus) => bus.category == category);
     return _filterByQuery(categoryBuses);
   }
 
@@ -100,6 +105,7 @@ class HomeController extends GetxController {
 
   @override
   void onClose() {
+    _clockTimer?.cancel();
     _busesSub?.cancel();
     searchController.dispose();
     super.onClose();

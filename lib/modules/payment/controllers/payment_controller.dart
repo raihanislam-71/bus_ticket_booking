@@ -9,6 +9,7 @@ import '../../../core/services/booking_storage_service.dart';
 import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/services/firestore_service.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/travel_date_helper.dart';
 import '../../home/models/bus_model.dart';
 import '../../select_seats/controllers/select_seats_controller.dart';
 import '../models/payment_method.dart';
@@ -53,8 +54,12 @@ class PaymentController extends GetxController {
     selectedSeats = List<int>.unmodifiable(
       arguments['selectedSeats'] as List<int>,
     );
-    travelDate = (arguments['travelDate'] as String?) ??
-        FirestoreService.formatTravelDate(DateTime.now());
+    final rawDate = arguments['travelDate'] as String?;
+    travelDate = (rawDate != null && rawDate.trim().isNotEmpty)
+        ? rawDate.trim()
+        : FirestoreService.formatTravelDate(
+            bus.nextTripDate() ?? DateTime.now(),
+          );
     passengers = List<Map<String, String>>.unmodifiable(
       arguments['passengers'] as List<Map<String, String>>,
     );
@@ -62,6 +67,11 @@ class PaymentController extends GetxController {
     _listenToPaymentMethods();
     _listenToSeatConflicts();
   }
+
+  String get formattedTravelDate => TravelDateHelper.formatDisplayFromRaw(
+    travelDate,
+    fallback: bus.nextTripDate() ?? DateTime.now(),
+  );
 
   void _listenToPaymentMethods() {
     if (!Get.isRegistered<FirestoreService>()) return;

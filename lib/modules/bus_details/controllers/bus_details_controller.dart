@@ -16,13 +16,17 @@ class BusDetailsController extends GetxController {
     final arguments = Get.arguments;
     if (arguments is BusModel) {
       bus = arguments;
-      travelDate = TravelDateHelper.formatStorageDate(DateTime.now());
+      travelDate = TravelDateHelper.formatStorageDate(
+        bus.nextTripDate() ?? DateTime.now(),
+      );
     } else if (arguments is Map && arguments['bus'] is BusModel) {
       bus = arguments['bus'] as BusModel;
       final rawDate = arguments['travelDate'];
       travelDate = rawDate is String && rawDate.trim().isNotEmpty
           ? rawDate.trim()
-          : TravelDateHelper.formatStorageDate(DateTime.now());
+          : TravelDateHelper.formatStorageDate(
+              bus.nextTripDate() ?? DateTime.now(),
+            );
     } else {
       throw ArgumentError.value(
         arguments,
@@ -57,7 +61,7 @@ class BusDetailsController extends GetxController {
         _averageRating =
             double.parse((total / reviews.length).toStringAsFixed(1));
       } else {
-        _averageRating = null;
+        _averageRating = 0.0;
       }
       update();
     } on Exception {

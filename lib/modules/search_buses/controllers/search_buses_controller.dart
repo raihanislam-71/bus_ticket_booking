@@ -55,7 +55,14 @@ class SearchBusesController extends GetxController {
       final matchesRoute =
           bus.route.toLowerCase().contains(fromCity.toLowerCase()) &&
           bus.route.toLowerCase().contains(toCity.toLowerCase());
-      return matchesRoute && bus.runsOnDate(targetDate, now: now);
+      final notDeparted = !TravelDateHelper.isDeparturePassed(
+        date: targetDate,
+        departureTime: bus.departs,
+        now: now,
+      );
+      return matchesRoute &&
+          notDeparted &&
+          bus.runsOnDate(targetDate, now: now);
     }).toList();
   }
 
