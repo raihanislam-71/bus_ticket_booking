@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_theme.dart';
 import '../../../core/constants/app_text_styles.dart';
+import '../../../core/utils/travel_date_helper.dart';
 import '../../home/widgets/bus_card.dart';
 import '../controllers/available_buses_controller.dart';
 import '../widgets/category_filter_bar.dart';
@@ -85,7 +86,13 @@ class AvailableBusesView extends StatelessWidget {
         final bus = buses[index];
         return BusCard(
           bus: bus,
-          onTap: () => Get.toNamed('/bus-details', arguments: bus),
+          onTap: () => Get.toNamed(
+            '/bus-details',
+            arguments: {
+              'bus': bus,
+              'travelDate': TravelDateHelper.formatStorageDate(DateTime.now()),
+            },
+          ),
         );
       },
     );

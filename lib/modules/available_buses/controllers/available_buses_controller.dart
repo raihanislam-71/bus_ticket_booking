@@ -17,9 +17,12 @@ class AvailableBusesController extends GetxController {
   }
 
   List<BusModel> get filteredBuses {
-    final all = Get.isRegistered<HomeController>()
-        ? Get.find<HomeController>().allBuses
-        : <BusModel>[];
+    final now = DateTime.now();
+    final all = (Get.isRegistered<HomeController>()
+            ? Get.find<HomeController>().allBuses
+            : <BusModel>[])
+        .where((bus) => bus.runsOnDate(now, now: now))
+        .toList();
     if (selectedCategory == 'All') return all;
     return all.where((bus) => bus.category == selectedCategory).toList();
   }

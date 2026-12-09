@@ -166,6 +166,7 @@ class PaymentController extends GetxController {
       bookingId: 'RB${DateTime.now().microsecondsSinceEpoch}',
       busName: bus.name,
       route: bus.route,
+      travelDate: travelDate,
       departureTime: bus.departs,
       arrivalTime: bus.arrives,
       seats: selectedSeats,
