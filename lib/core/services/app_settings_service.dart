@@ -1,9 +1,19 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Persists theme mode, language locale, and user profile locally.
+import 'secure_storage_service.dart';
+
+/// Persists theme mode, language locale, and encrypted user profile locally.
 class AppSettingsService {
+  AppSettingsService({SecureStorageService? secureStorage})
+      : _secure = secureStorage ??
+            (Get.isRegistered<SecureStorageService>()
+                ? Get.find<SecureStorageService>()
+                : SecureStorageService());
+
+  final SecureStorageService _secure;
   static const String _themeKey = 'app_theme_mode';
   static const String _localeKey = 'app_locale_code';
   static const String _userNameKey = 'profile_user_name';
@@ -69,9 +79,23 @@ class AppSettingsService {
   Future<({String name, String phone, String? photoPath})>
       getUserProfile() async {
     final prefs = await SharedPreferences.getInstance();
-    final name = prefs.getString(_userNameKey) ?? defaultName;
-    final phone = prefs.getString(_userPhoneKey) ?? defaultPhone;
-    final photoPath = prefs.getString(_userPhotoKey);
+    final name = await _secure.readOrMigrate(
+          key: _userNameKey,
+          legacyRead: () async => prefs.getString(_userNameKey),
+          legacyDelete: () => prefs.remove(_userNameKey),
+        ) ??
+        defaultName;
+    final phone = await _secure.readOrMigrate(
+          key: _userPhoneKey,
+          legacyRead: () async => prefs.getString(_userPhoneKey),
+          legacyDelete: () => prefs.remove(_userPhoneKey),
+        ) ??
+        defaultPhone;
+    final photoPath = await _secure.readOrMigrate(
+      key: _userPhotoKey,
+      legacyRead: () async => prefs.getString(_userPhotoKey),
+      legacyDelete: () => prefs.remove(_userPhotoKey),
+    );
     return (name: name, phone: phone, photoPath: photoPath);
   }
 
@@ -79,21 +103,22 @@ class AppSettingsService {
     required String name,
     required String phone,
   }) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_userNameKey, name.trim());
-    await prefs.setString(_userPhoneKey, phone.trim());
+    await _secure.write(_userNameKey, name.trim());
+    await _secure.write(_userPhoneKey, phone.trim());
   }
 
   Future<void> saveUserPhoto(String? photoPath) async {
-    final prefs = await SharedPreferences.getInstance();
     if (photoPath == null || photoPath.trim().isEmpty) {
-      await prefs.remove(_userPhotoKey);
+      await _secure.delete(_userPhotoKey);
       return;
     }
-    await prefs.setString(_userPhotoKey, photoPath.trim());
+    await _secure.write(_userPhotoKey, photoPath.trim());
   }
 
   Future<void> clearUserProfile() async {
+    await _secure.delete(_userNameKey);
+    await _secure.delete(_userPhoneKey);
+    await _secure.delete(_userPhotoKey);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_userNameKey);
     await prefs.remove(_userPhoneKey);

@@ -76,7 +76,9 @@ class FirestoreService {
               .doc(bus.id)
               .collection(ApiEndpoints.firebaseCollectionReviews)
               .get();
-          if (snap.docs.isEmpty) return bus;
+          if (snap.docs.isEmpty) {
+            return bus.copyWith(rating: 0.0, reviewsLabel: '(0 ratings)');
+          }
           final total = snap.docs.fold<int>(
             0,
             (acc, d) => acc + ((d.data()['rating'] as num?)?.toInt() ?? 0),

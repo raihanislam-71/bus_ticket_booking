@@ -145,5 +145,46 @@ void main() {
       final legacyRestored = BookedTicket.fromJson(legacyJson);
       expect(legacyRestored.travelDate, '2026-12-08');
     });
+
+    test('computes nextTripDate and advances after departure time passes', () {
+      // Before departure on Dec 10: daily bus still shows Dec 10.
+      expect(
+        TravelDateHelper.nextTripDate(
+          intervalDays: 1,
+          departureTime: '08:00 AM',
+          now: DateTime(2026, 12, 10, 7, 59),
+        ),
+        DateTime(2026, 12, 10),
+      );
+      // At/after departure on Dec 10: daily bus advances to Dec 11.
+      expect(
+        TravelDateHelper.nextTripDate(
+          intervalDays: 1,
+          departureTime: '08:00 AM',
+          now: DateTime(2026, 12, 10, 8, 0),
+        ),
+        DateTime(2026, 12, 11),
+      );
+      // Every-3-days bus starting Dec 10: after departure on Dec 10 -> Dec 13.
+      expect(
+        TravelDateHelper.nextTripDate(
+          intervalDays: 3,
+          departureTime: '10:00 PM',
+          startDate: DateTime(2026, 12, 10),
+          now: DateTime(2026, 12, 10, 22, 5),
+        ),
+        DateTime(2026, 12, 13),
+      );
+      // Every-3-days bus starting Dec 13 checked on Dec 10 -> shows Dec 13.
+      expect(
+        TravelDateHelper.nextTripDate(
+          intervalDays: 3,
+          departureTime: '08:00 AM',
+          startDate: DateTime(2026, 12, 13),
+          now: DateTime(2026, 12, 10, 9, 0),
+        ),
+        DateTime(2026, 12, 13),
+      );
+    });
   });
 }
