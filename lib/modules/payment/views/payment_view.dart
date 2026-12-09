@@ -49,6 +49,7 @@ class PaymentView extends StatelessWidget {
                 const SizedBox(height: 10),
                 BookingSummaryCard(
                   bus: controller.bus,
+                  travelDate: controller.formattedTravelDate,
                   departureTotal: controller.formatAmount(controller.subtotal),
                 ),
                 const SizedBox(height: 14),

@@ -109,6 +109,7 @@ class SearchBusesView extends StatelessWidget {
                           padding: const EdgeInsets.only(bottom: 14),
                           child: BusCard(
                             bus: bus,
+                            travelDate: controller.travelDate,
                             onTap: () => Get.toNamed(
                               '/bus-details',
                               arguments: {

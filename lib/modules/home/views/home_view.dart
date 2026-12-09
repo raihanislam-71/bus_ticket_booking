@@ -193,11 +193,12 @@ class HomeView extends StatelessWidget {
   }
 
   void _showBusInfo(BusModel bus) {
+    final tripDate = bus.nextTripDate() ?? DateTime.now();
     Get.toNamed(
       '/bus-details',
       arguments: {
         'bus': bus,
-        'travelDate': TravelDateHelper.formatStorageDate(DateTime.now()),
+        'travelDate': TravelDateHelper.formatStorageDate(tripDate),
       },
     );
   }

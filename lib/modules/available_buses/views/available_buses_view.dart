@@ -84,13 +84,15 @@ class AvailableBusesView extends StatelessWidget {
       separatorBuilder: (_, _) => const SizedBox(height: 14),
       itemBuilder: (context, index) {
         final bus = buses[index];
+        final tripDate = bus.nextTripDate() ?? DateTime.now();
         return BusCard(
           bus: bus,
+          travelDate: tripDate,
           onTap: () => Get.toNamed(
             '/bus-details',
             arguments: {
               'bus': bus,
-              'travelDate': TravelDateHelper.formatStorageDate(DateTime.now()),
+              'travelDate': TravelDateHelper.formatStorageDate(tripDate),
             },
           ),
         );

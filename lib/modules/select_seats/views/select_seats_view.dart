@@ -98,7 +98,7 @@ class SelectSeatsView extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                AppTranslator.text(c.bus.name),
+                AppTranslator.text(c.bus.route),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -121,7 +121,7 @@ class SelectSeatsView extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          c.formattedTravelDate,
+          '${AppTranslator.text(c.bus.name)} • ${c.formattedTravelDate}',
           style: TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w600,
