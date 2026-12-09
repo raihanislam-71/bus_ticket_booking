@@ -1,3 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../../../core/utils/travel_date_helper.dart';
+
 /// Model representing a bus item displayed across home and search screens.
 class BusModel {
   const BusModel({
@@ -22,6 +26,9 @@ class BusModel {
     this.seatsPerRow = 4,
     this.lastRowSeats,
     this.customFeatures = const [],
+    this.scheduleIntervalDays = 1,
+    this.scheduleStartDate,
+    this.advanceBookingDays = TravelDateHelper.maxAdvanceBookingDays,
   });
 
   final String id;
@@ -45,6 +52,19 @@ class BusModel {
   final int seatsPerRow;
   final int? lastRowSeats;
   final List<String> customFeatures;
+  final int scheduleIntervalDays;
+  final DateTime? scheduleStartDate;
+  final int advanceBookingDays;
+
+  bool runsOnDate(DateTime date, {DateTime? now}) {
+    return TravelDateHelper.busRunsOnDate(
+      targetDate: date,
+      intervalDays: scheduleIntervalDays,
+      maxAdvanceDays: advanceBookingDays,
+      startDate: scheduleStartDate,
+      now: now,
+    );
+  }
 
   String get formattedPrice => '$currency $price';
   String? get formattedOldPrice =>
@@ -103,7 +123,26 @@ class BusModel {
       customFeatures: featuresRaw is List
           ? featuresRaw.map((e) => '$e').where((e) => e.isNotEmpty).toList()
           : const [],
+      scheduleIntervalDays: ((data['scheduleIntervalDays'] ??
+                  data['intervalDays'] ??
+                  data['frequencyDays']) as num?)
+              ?.toInt() ??
+          1,
+      scheduleStartDate: _parseScheduleStart(
+        data['scheduleStartDate'] ?? data['startDate'],
+      ),
+      advanceBookingDays: (((data['advanceBookingDays'] ??
+                      data['preBookDays']) as num?)
+                  ?.toInt() ??
+              TravelDateHelper.maxAdvanceBookingDays)
+          .clamp(1, TravelDateHelper.maxAdvanceBookingDays),
     );
+  }
+
+  static DateTime? _parseScheduleStart(dynamic raw) {
+    if (raw is Timestamp) return TravelDateHelper.dateOnly(raw.toDate());
+    if (raw is String) return TravelDateHelper.parseStorageDate(raw);
+    return null;
   }
 
   BusModel copyWith({
@@ -132,6 +171,9 @@ class BusModel {
       seatsPerRow: seatsPerRow,
       lastRowSeats: lastRowSeats,
       customFeatures: customFeatures,
+      scheduleIntervalDays: scheduleIntervalDays,
+      scheduleStartDate: scheduleStartDate,
+      advanceBookingDays: advanceBookingDays,
     );
   }
 }

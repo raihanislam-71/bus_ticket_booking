@@ -55,10 +55,16 @@ class HomeController extends GetxController {
     }
   }
 
-  List<BusModel> get visibleBuses => _filterByQuery(allBuses);
+  List<BusModel> get _todayBuses {
+    final now = DateTime.now();
+    return allBuses.where((bus) => bus.runsOnDate(now, now: now)).toList();
+  }
+
+  List<BusModel> get visibleBuses => _filterByQuery(_todayBuses);
 
   List<BusModel> busesByCategory(String category) {
-    final categoryBuses = allBuses.where((bus) => bus.category == category);
+    final categoryBuses =
+        _todayBuses.where((bus) => bus.category == category);
     return _filterByQuery(categoryBuses);
   }
 

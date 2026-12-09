@@ -274,4 +274,10 @@ const Map<String, String> enUs = {
   'seat_already_booked': 'Seat Unavailable',
   'new_coupon_title': 'New Coupon Unlocked!',
   'new_coupon_body': 'Use code @code to get @discount on your next trip.',
+  'booking_window_error':
+      'You can only book tickets from today up to 15 days in advance.',
+  'ticket_expired': 'Expired',
+  'ticket_expired_title': 'Ticket Expired',
+  'ticket_expired_msg': 'This bus has already arrived at its destination.',
+  'travel_date_label': 'Travel Date',
 };

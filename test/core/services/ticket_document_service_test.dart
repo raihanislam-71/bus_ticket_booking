@@ -10,6 +10,7 @@ void main() {
       bookingId: 'RB123',
       busName: 'Rai Bus Premium',
       route: 'Dhaka → Chittagong',
+      travelDate: '2026-11-28',
       departureTime: '08:00 AM',
       arrivalTime: '02:30 PM',
       seats: [1, 2],

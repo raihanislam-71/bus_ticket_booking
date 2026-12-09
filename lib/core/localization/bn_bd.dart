@@ -275,4 +275,10 @@ const Map<String, String> bnBd = {
   'seat_already_booked': 'সিটটি বুক হয়ে গেছে',
   'new_coupon_title': 'নতুন কুপন পেয়েছেন!',
   'new_coupon_body': 'পরবর্তী যাত্রায় @discount ছাড় পেতে @code ব্যবহার করুন।',
+  'booking_window_error':
+      'আপনি আজ থেকে সর্বোচ্চ ১৫ দিন আগ পর্যন্ত টিকিট বুক করতে পারবেন।',
+  'ticket_expired': 'মেয়াদ উত্তীর্ণ',
+  'ticket_expired_title': 'টিকিটের মেয়াদ শেষ',
+  'ticket_expired_msg': 'এই বাসটি ইতিমধ্যে গন্তব্যে পৌঁছে গেছে।',
+  'travel_date_label': 'যাত্রার তারিখ',
 };

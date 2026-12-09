@@ -13,6 +13,7 @@ void main() {
       bookingId: 'RB123',
       busName: 'Rai Bus Premium',
       route: 'Dhaka → Chittagong',
+      travelDate: '2026-11-28',
       departureTime: '08:00 AM',
       arrivalTime: '02:30 PM',
       seats: [1, 2],
@@ -27,6 +28,7 @@ void main() {
 
     expect(loadedTickets, hasLength(1));
     expect(loadedTickets.single.bookingId, ticket.bookingId);
+    expect(loadedTickets.single.travelDate, ticket.travelDate);
     expect(loadedTickets.single.seats, ticket.seats);
     expect(loadedTickets.single.totalAmount, ticket.totalAmount);
   });

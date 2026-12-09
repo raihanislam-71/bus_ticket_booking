@@ -1,10 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../utils/travel_date_helper.dart';
+
 class BookedTicket {
   const BookedTicket({
     required this.bookingId,
     required this.busName,
     required this.route,
+    required this.travelDate,
     required this.departureTime,
     required this.arrivalTime,
     required this.seats,
@@ -17,6 +20,7 @@ class BookedTicket {
   final String bookingId;
   final String busName;
   final String route;
+  final String travelDate;
   final String departureTime;
   final String arrivalTime;
   final List<int> seats;
@@ -25,10 +29,27 @@ class BookedTicket {
   final String paymentMethod;
   final DateTime createdAt;
 
+  String get formattedTravelDate =>
+      TravelDateHelper.formatDisplayFromRaw(travelDate, fallback: createdAt);
+
+  String get formattedPdfTravelDate => TravelDateHelper.formatDisplayFromRaw(
+    travelDate,
+    fallback: createdAt,
+    bangla: false,
+  );
+
+  bool get isExpired => TravelDateHelper.isTicketExpired(
+    travelDate: travelDate,
+    departureTime: departureTime,
+    arrivalTime: arrivalTime,
+    fallbackDate: createdAt,
+  );
+
   Map<String, Object> toJson() => {
     'bookingId': bookingId,
     'busName': busName,
     'route': route,
+    'travelDate': travelDate,
     'departureTime': departureTime,
     'arrivalTime': arrivalTime,
     'seats': seats,
@@ -43,18 +64,24 @@ class BookedTicket {
     if (seats is! List || seats.any((seat) => seat is! int)) {
       throw const FormatException('Ticket seats are invalid.');
     }
+    final createdAt = _parseDate(json['createdAt']);
+    final rawTravelDate = json['travelDate'];
+    final travelDate = rawTravelDate is String && rawTravelDate.trim().isNotEmpty
+        ? rawTravelDate.trim()
+        : TravelDateHelper.formatStorageDate(createdAt);
 
     return BookedTicket(
       bookingId: _requiredString(json, 'bookingId'),
       busName: _requiredString(json, 'busName'),
       route: _requiredString(json, 'route'),
+      travelDate: travelDate,
       departureTime: _requiredString(json, 'departureTime'),
       arrivalTime: _requiredString(json, 'arrivalTime'),
       seats: List<int>.unmodifiable(seats.cast<int>()),
       totalAmount: _requiredInt(json, 'totalAmount'),
       currency: _requiredString(json, 'currency'),
       paymentMethod: _requiredString(json, 'paymentMethod'),
-      createdAt: _parseDate(json['createdAt']),
+      createdAt: createdAt,
     );
   }
 

@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_text_styles.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../core/utils/travel_date_helper.dart';
 import '../../bookings/views/bookings_view.dart';
 import '../../profile/views/profile_view.dart';
 import '../../search_buses/views/search_buses_view.dart';
@@ -192,7 +193,13 @@ class HomeView extends StatelessWidget {
   }
 
   void _showBusInfo(BusModel bus) {
-    Get.toNamed('/bus-details', arguments: bus);
+    Get.toNamed(
+      '/bus-details',
+      arguments: {
+        'bus': bus,
+        'travelDate': TravelDateHelper.formatStorageDate(DateTime.now()),
+      },
+    );
   }
 
   void _openAvailableBuses(String category) {
