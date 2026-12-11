@@ -3,17 +3,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
-import '../../../core/localization/app_translator.dart';
+import '../models/location_suggestion.dart';
+import 'location_autocomplete_field.dart';
 
 /// White card holding From, To, swap button, and Travel Date rows.
 class RouteSearchCard extends StatelessWidget {
   const RouteSearchCard({
     super.key,
-    required this.fromCity,
-    required this.toCity,
+    required this.fromCityController,
+    required this.toCityController,
     required this.formattedDate,
-    required this.onFromTap,
-    required this.onToTap,
+    required this.onFromChanged,
+    required this.onToChanged,
+    required this.onFromSelected,
+    required this.onToSelected,
     required this.onSwapTap,
     required this.onDateTap,
     this.isRoundTrip = false,
@@ -21,11 +24,13 @@ class RouteSearchCard extends StatelessWidget {
     this.onReturnDateTap,
   });
 
-  final String fromCity;
-  final String toCity;
+  final TextEditingController fromCityController;
+  final TextEditingController toCityController;
   final String formattedDate;
-  final VoidCallback onFromTap;
-  final VoidCallback onToTap;
+  final ValueChanged<String> onFromChanged;
+  final ValueChanged<String> onToChanged;
+  final ValueChanged<LocationSuggestion> onFromSelected;
+  final ValueChanged<LocationSuggestion> onToSelected;
   final VoidCallback onSwapTap;
   final VoidCallback onDateTap;
   final bool isRoundTrip;
@@ -58,20 +63,18 @@ class RouteSearchCard extends StatelessWidget {
         children: [
           Column(
             children: [
-              _FieldRow(
-                icon: Icons.location_on_outlined,
+              LocationAutocompleteField(
                 label: 'from'.tr,
-                value: AppTranslator.text(fromCity),
-                placeholder: 'select_city'.tr,
-                onTap: onFromTap,
+                controller: fromCityController,
+                onChanged: onFromChanged,
+                onSelected: onFromSelected,
               ),
               Divider(height: 1, color: dividerColor),
-              _FieldRow(
-                icon: Icons.location_on_outlined,
+              LocationAutocompleteField(
                 label: 'to'.tr,
-                value: AppTranslator.text(toCity),
-                placeholder: 'select_city'.tr,
-                onTap: onToTap,
+                controller: toCityController,
+                onChanged: onToChanged,
+                onSelected: onToSelected,
               ),
               Divider(height: 1, color: dividerColor),
               _FieldRow(

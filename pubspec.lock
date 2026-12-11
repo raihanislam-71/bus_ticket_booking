@@ -41,6 +41,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.2.9"
+  bd_address_picker:
+    dependency: "direct main"
+    description:
+      name: bd_address_picker
+      sha256: bc8d16274413b9683709e81a8e87d1a4ebbc0d2893910a55b7fb5b548f3e64a7
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.1.2"
   bidi:
     dependency: transitive
     description:

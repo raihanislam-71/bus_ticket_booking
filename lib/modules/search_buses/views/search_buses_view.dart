@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/constants/app_text_styles.dart';
-import '../../../core/localization/app_translator.dart';
 import '../../home/widgets/bus_card.dart';
 import '../../home/widgets/home_bottom_nav_bar.dart';
 import '../controllers/search_buses_controller.dart';
@@ -63,23 +62,17 @@ class SearchBusesView extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   RouteSearchCard(
-                    fromCity: controller.fromCity,
-                    toCity: controller.toCity,
+                    fromCityController: controller.fromCityTextController,
+                    toCityController: controller.toCityTextController,
                     formattedDate: controller.formattedDate,
                     isRoundTrip: controller.isRoundTrip,
                     returnDate: controller.formattedReturnDate,
-                    onFromTap: () => _pickCity(
-                      context,
-                      title: 'select_departure_city'.tr,
-                      cities: controller.cities,
-                      onSelected: controller.setFromCity,
-                    ),
-                    onToTap: () => _pickCity(
-                      context,
-                      title: 'select_destination_city'.tr,
-                      cities: controller.cities,
-                      onSelected: controller.setToCity,
-                    ),
+                    onFromChanged: controller.setFromCity,
+                    onToChanged: controller.setToCity,
+                    onFromSelected: (suggestion) =>
+                        controller.setFromCity(suggestion.value),
+                    onToSelected: (suggestion) =>
+                        controller.setToCity(suggestion.value),
                     onSwapTap: controller.swapCities,
                     onDateTap: () => controller.pickTravelDate(context),
                     onReturnDateTap: () => controller.pickReturnDate(context),
@@ -158,50 +151,6 @@ class SearchBusesView extends StatelessWidget {
             'search_buses_btn'.tr,
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
           ),
-        ),
-      ),
-    );
-  }
-
-  void _pickCity(
-    BuildContext context, {
-    required String title,
-    required List<String> cities,
-    required ValueChanged<String> onSelected,
-  }) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: AppTheme.cardBg(context),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (sheetContext) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                title,
-                style: AppTextStyles.sectionTitle(
-                  fontSize: 17,
-                  color: AppTheme.titleColor(sheetContext),
-                ),
-              ),
-            ),
-            ...cities.map(
-              (city) => ListTile(
-                title: Text(
-                  AppTranslator.text(city),
-                  style: TextStyle(color: AppTheme.titleColor(sheetContext)),
-                ),
-                onTap: () {
-                  onSelected(city);
-                  Navigator.pop(sheetContext);
-                },
-              ),
-            ),
-          ],
         ),
       ),
     );

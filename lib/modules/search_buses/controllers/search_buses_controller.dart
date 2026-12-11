@@ -1,3 +1,4 @@
+import 'package:bd_address_picker/bd_address_picker.dart';
 import 'package:get/get.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,16 +17,8 @@ class SearchBusesController extends GetxController {
   DateTime? returnDate;
   bool hasSearched = false;
   List<BusModel> matchingBuses = [];
-
-  final List<String> cities = const [
-    'Dhaka',
-    'Chittagong',
-    'Cox\'s Bazar',
-    'Sylhet',
-    'Rajshahi',
-    'Khulna',
-    'Cumilla',
-  ];
+  final TextEditingController fromCityTextController = TextEditingController();
+  final TextEditingController toCityTextController = TextEditingController();
 
   String get formattedDate => travelDate == null
       ? ''
@@ -37,6 +30,13 @@ class SearchBusesController extends GetxController {
 
   String get selectedStorageDate =>
       TravelDateHelper.formatStorageDate(travelDate ?? DateTime.now());
+
+  @override
+  void onClose() {
+    fromCityTextController.dispose();
+    toCityTextController.dispose();
+    super.onClose();
+  }
 
   void _clearResults() {
     hasSearched = false;
@@ -53,8 +53,8 @@ class SearchBusesController extends GetxController {
     final now = DateTime.now();
     return homeBuses.where((bus) {
       final matchesRoute =
-          bus.route.toLowerCase().contains(fromCity.toLowerCase()) &&
-          bus.route.toLowerCase().contains(toCity.toLowerCase());
+          BdAddressService.matchesQuery(bus.route, '', fromCity) &&
+          BdAddressService.matchesQuery(bus.route, '', toCity);
       final notDeparted = !TravelDateHelper.isDeparturePassed(
         date: targetDate,
         departureTime: bus.departs,
@@ -78,18 +78,26 @@ class SearchBusesController extends GetxController {
     final temp = fromCity;
     fromCity = toCity;
     toCity = temp;
+    fromCityTextController.text = fromCity;
+    toCityTextController.text = toCity;
     _clearResults();
     update();
   }
 
   void setFromCity(String city) {
     fromCity = city;
+    if (fromCityTextController.text != city) {
+      fromCityTextController.text = city;
+    }
     _clearResults();
     update();
   }
 
   void setToCity(String city) {
     toCity = city;
+    if (toCityTextController.text != city) {
+      toCityTextController.text = city;
+    }
     _clearResults();
     update();
   }

@@ -28,6 +28,7 @@ dependencies:
   http: ^1.6.0
   cached_network_image: ^4.1.1
   flutter_local_notifications: ^23.0.4
+  bd_address_picker: ^0.1.2
 
 dev_dependencies:
   flutter_test:
