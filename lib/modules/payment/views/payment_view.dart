@@ -69,6 +69,7 @@ class PaymentView extends StatelessWidget {
                 PaymentMethodsCard(
                   methods: controller.paymentMethods,
                   selectedMethod: controller.selectedMethod,
+                  isLoading: controller.isLoadingMethods,
                   onSelect: controller.selectPaymentMethod,
                 ),
               ],
@@ -77,7 +78,12 @@ class PaymentView extends StatelessWidget {
         ),
         bottomNavigationBar: _payButton(
           context,
-          controller.isPaying ? null : controller.payNow,
+          isPaying: controller.isPaying,
+          onPay: (controller.isPaying ||
+                  controller.isLoadingMethods ||
+                  controller.selectedMethod == null)
+              ? null
+              : controller.payNow,
         ),
       ),
     );
@@ -127,7 +133,11 @@ class PaymentView extends StatelessWidget {
         ],
       );
 
-  Widget _payButton(BuildContext context, VoidCallback? onPay) {
+  Widget _payButton(
+    BuildContext context, {
+    required bool isPaying,
+    required VoidCallback? onPay,
+  }) {
     final bool isDark = AppTheme.isDark(context);
     return Container(
       padding: const EdgeInsets.fromLTRB(22, 8, 22, 14),
@@ -147,7 +157,7 @@ class PaymentView extends StatelessWidget {
                 borderRadius: BorderRadius.circular(24),
               ),
             ),
-          child: onPay == null
+          child: isPaying
               ? const SizedBox(
                   width: 22,
                   height: 22,

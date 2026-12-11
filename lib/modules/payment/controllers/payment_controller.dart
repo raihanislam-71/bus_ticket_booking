@@ -21,8 +21,9 @@ class PaymentController extends GetxController {
   late final List<Map<String, String>> passengers;
   final TextEditingController couponController = TextEditingController();
 
-  List<PaymentMethodModel> paymentMethods = List.of(PaymentMethodModel.defaults);
-  PaymentMethodModel selectedMethod = PaymentMethodModel.defaults.first;
+  List<PaymentMethodModel> paymentMethods = [];
+  PaymentMethodModel? selectedMethod;
+  bool isLoadingMethods = true;
   String? appliedCoupon;
   String appliedDiscountType = 'percent';
   int appliedDiscountValue = 0;
@@ -74,17 +75,28 @@ class PaymentController extends GetxController {
   );
 
   void _listenToPaymentMethods() {
-    if (!Get.isRegistered<FirestoreService>()) return;
+    if (!Get.isRegistered<FirestoreService>()) {
+      paymentMethods = List.of(PaymentMethodModel.defaults);
+      selectedMethod = paymentMethods.first;
+      isLoadingMethods = false;
+      return;
+    }
     _methodsSub = Get.find<FirestoreService>().watchPaymentMethods().listen(
       (remote) {
-        if (remote.isEmpty) return;
+        isLoadingMethods = false;
         paymentMethods = remote;
-        if (!paymentMethods.any((m) => m.id == selectedMethod.id)) {
+        if (paymentMethods.isEmpty) {
+          selectedMethod = null;
+        } else if (selectedMethod == null ||
+            !paymentMethods.any((m) => m.id == selectedMethod!.id)) {
           selectedMethod = paymentMethods.first;
         }
         update();
       },
-      onError: (_) {},
+      onError: (_) {
+        isLoadingMethods = false;
+        update();
+      },
     );
   }
 
@@ -155,7 +167,8 @@ class PaymentController extends GetxController {
   }
 
   Future<void> payNow() async {
-    if (isPaying || _isCompleted) return;
+    final method = selectedMethod;
+    if (isPaying || _isCompleted || method == null) return;
     if (hasSeatConflict) {
       AppSnackbar.error(
         'seat_already_booked'.tr,
@@ -182,7 +195,7 @@ class PaymentController extends GetxController {
       seats: selectedSeats,
       totalAmount: totalAmount,
       currency: bus.currency,
-      paymentMethod: selectedMethod.name,
+      paymentMethod: method.name,
       createdAt: DateTime.now(),
     );
     try {

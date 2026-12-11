@@ -10,11 +10,13 @@ class PaymentMethodsCard extends StatelessWidget {
     required this.methods,
     required this.selectedMethod,
     required this.onSelect,
+    this.isLoading = false,
   });
 
   final List<PaymentMethodModel> methods;
-  final PaymentMethodModel selectedMethod;
+  final PaymentMethodModel? selectedMethod;
   final ValueChanged<PaymentMethodModel> onSelect;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -35,21 +37,45 @@ class PaymentMethodsCard extends StatelessWidget {
                 ),
               ],
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < methods.length; i++) ...[
-            _methodRow(context, methods[i]),
-            if (i < methods.length - 1)
-              Divider(height: 1, color: AppTheme.borderColor(context)),
-          ],
-        ],
-      ),
+      child: isLoading
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 18),
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2.2),
+                ),
+              ),
+            )
+          : methods.isEmpty
+          ? Padding(
+              padding: const EdgeInsets.symmetric(vertical: 18),
+              child: Center(
+                child: Text(
+                  'No payment methods available right now.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: AppTheme.mutedColor(context),
+                  ),
+                ),
+              ),
+            )
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (var i = 0; i < methods.length; i++) ...[
+                  _methodRow(context, methods[i]),
+                  if (i < methods.length - 1)
+                    Divider(height: 1, color: AppTheme.borderColor(context)),
+                ],
+              ],
+            ),
     );
   }
 
   Widget _methodRow(BuildContext context, PaymentMethodModel method) {
-    final selected = method.id == selectedMethod.id;
+    final selected = method.id == selectedMethod?.id;
     return InkWell(
       onTap: () => onSelect(method),
       child: SizedBox(
@@ -61,15 +87,31 @@ class PaymentMethodsCard extends StatelessWidget {
             Icon(_iconFor(method), color: _colorFor(context, method), size: 25),
             const SizedBox(width: 16),
             Expanded(
-              child: Text(
-                method.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: AppTheme.titleColor(context),
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    method.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.titleColor(context),
+                    ),
+                  ),
+                  if (method.provider.isNotEmpty)
+                    Text(
+                      method.provider,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppTheme.mutedColor(context),
+                      ),
+                    ),
+                ],
               ),
             ),
           ],
@@ -106,10 +148,14 @@ class PaymentMethodsCard extends StatelessWidget {
     if (key.contains('bkash')) return Icons.account_balance_wallet_rounded;
     if (key.contains('nagad')) return Icons.account_balance_wallet_outlined;
     if (key.contains('rocket')) return Icons.rocket_launch_rounded;
+    if (key.contains('upay')) return Icons.account_balance_wallet_rounded;
     if (key.contains('card') || key.contains('visa') || key.contains('master')) {
       return Icons.credit_card_outlined;
     }
-    if (key.contains('bank')) return Icons.account_balance_rounded;
+    if (key.contains('bank') || key.contains('dbbl') || key.contains('nexus')) {
+      return Icons.account_balance_rounded;
+    }
+    if (key.contains('ssl')) return Icons.verified_user_outlined;
     return Icons.payments_outlined;
   }
 
@@ -118,6 +164,7 @@ class PaymentMethodsCard extends StatelessWidget {
     if (key.contains('bkash')) return const Color(0xFFE2136E);
     if (key.contains('nagad')) return const Color(0xFFF26722);
     if (key.contains('rocket')) return const Color(0xFF8A2BE2);
+    if (key.contains('upay')) return const Color(0xFF0072BC);
     return AppTheme.iconColor(context);
   }
 }
