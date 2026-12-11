@@ -29,6 +29,7 @@ import 'modules/passenger_details/views/passenger_details_view.dart';
 import 'modules/payment/bindings/payment_binding.dart';
 import 'modules/payment/views/payment_view.dart';
 import 'modules/profile/bindings/profile_binding.dart';
+import 'modules/profile/controllers/help_support_controller.dart';
 import 'modules/profile/views/coupons_view.dart';
 import 'modules/profile/views/edit_profile_view.dart';
 import 'modules/profile/views/help_support_view.dart';
@@ -158,6 +159,9 @@ class BusTicketApp extends StatelessWidget {
         GetPage(
           name: '/help-support',
           page: () => const HelpSupportView(),
+          binding: BindingsBuilder(() {
+            Get.lazyPut<HelpSupportController>(HelpSupportController.new);
+          }),
         ),
         GetPage(
           name: '/coupons',

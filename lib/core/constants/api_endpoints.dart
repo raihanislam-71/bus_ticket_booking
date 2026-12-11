@@ -10,4 +10,7 @@ abstract final class ApiEndpoints {
   static const String firebaseCollectionCoupons = 'coupons';
   static const String firebaseCollectionCouponClaims = 'coupon_claims';
   static const String firebaseCollectionPaymentMethods = 'payment_methods';
+  static const String firebaseCollectionSettings = 'settings';
+  static const String firebaseDocPaymentMethods = 'payment_methods';
+  static const String firebaseCollectionCounterSupport = 'counter_support';
 }

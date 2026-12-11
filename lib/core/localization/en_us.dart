@@ -189,6 +189,7 @@ const Map<String, String> enUs = {
   'selected': 'Selected',
   'selected_label': 'Selected',
   'booked': 'Booked',
+  'my_booked': 'Your Seat',
   'seats_count': 'Seats',
   'col_label': 'Col:',
   'last_label': 'Last:',

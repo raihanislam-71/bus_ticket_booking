@@ -189,6 +189,7 @@ const Map<String, String> bnBd = {
   'selected': 'নির্বাচিত',
   'selected_label': 'নির্বাচিত',
   'booked': 'বুকড',
+  'my_booked': 'আপনার সিট',
   'seats_count': 'সিট',
   'col_label': 'কলাম:',
   'last_label': 'শেষ:',
