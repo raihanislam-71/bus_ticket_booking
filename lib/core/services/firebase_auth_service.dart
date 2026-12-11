@@ -45,6 +45,7 @@ class FirebaseAuthService {
   }
 
   /// Registers a regular user with phone + password (no CAPTCHA).
+  /// Enforces that both [phone] and [email] are not already used by another account.
   Future<UserCredential> registerWithPhonePassword({
     required String name,
     required String phone,
@@ -57,14 +58,24 @@ class FirebaseAuthService {
     );
     final user = result.user;
     if (user != null) {
-      await user.updateDisplayName(name.trim());
-      await _ensureUserDocument(
-        user: user,
-        name: name.trim(),
-        phone: normalizeBdPhone(phone),
-        email: email.trim(),
-      );
-      await syncProfileToLocal(user.uid);
+      try {
+        await _assertPhoneAndEmailUnused(
+          uid: user.uid,
+          phone: normalizeBdPhone(phone),
+          email: email.trim(),
+        );
+        await user.updateDisplayName(name.trim());
+        await _ensureUserDocument(
+          user: user,
+          name: name.trim(),
+          phone: normalizeBdPhone(phone),
+          email: email.trim(),
+        );
+        await syncProfileToLocal(user.uid);
+      } catch (e) {
+        await user.delete();
+        rethrow;
+      }
     }
     return result;
   }
@@ -218,14 +229,24 @@ class FirebaseAuthService {
     );
     final user = result.user;
     if (user != null) {
-      await user.updateDisplayName(name.trim());
-      await _ensureUserDocument(
-        user: user,
-        name: name.trim(),
-        phone: normalizeBdPhone(phone),
-        email: email.trim(),
-      );
-      await syncProfileToLocal(user.uid);
+      try {
+        await _assertPhoneAndEmailUnused(
+          uid: user.uid,
+          phone: normalizeBdPhone(phone),
+          email: email.trim(),
+        );
+        await user.updateDisplayName(name.trim());
+        await _ensureUserDocument(
+          user: user,
+          name: name.trim(),
+          phone: normalizeBdPhone(phone),
+          email: email.trim(),
+        );
+        await syncProfileToLocal(user.uid);
+      } catch (e) {
+        await user.delete();
+        rethrow;
+      }
     }
     return result;
   }
@@ -298,6 +319,11 @@ class FirebaseAuthService {
         'createdAt': now,
         'updatedAt': now,
       });
+      await _registerActiveClaims(
+        uid: user.uid,
+        phone: cleanPhone,
+        email: cleanEmail,
+      );
       return;
     }
     final updates = <String, dynamic>{
@@ -307,6 +333,66 @@ class FirebaseAuthService {
       if (cleanEmail.isNotEmpty) 'email': cleanEmail,
     };
     if (updates.length > 1) await docRef.update(updates);
+    await _registerActiveClaims(
+      uid: user.uid,
+      phone: cleanPhone,
+      email: cleanEmail,
+    );
+  }
+
+  Future<void> _assertPhoneAndEmailUnused({
+    required String uid,
+    required String phone,
+    required String email,
+  }) async {
+    if (phone.isNotEmpty) {
+      final phoneSnap = await _couponClaimsRef.doc(_phoneClaimId(phone)).get();
+      final existingUid = phoneSnap.data()?['activeUid'] as String?;
+      if (existingUid != null && existingUid.isNotEmpty && existingUid != uid) {
+        throw FirebaseAuthException(
+          code: 'phone-already-in-use',
+          message:
+              'This phone number is already registered. Please login instead.',
+        );
+      }
+    }
+    if (email.isNotEmpty && !_isSyntheticAuthEmail(email)) {
+      final emailSnap = await _couponClaimsRef.doc(_emailClaimId(email)).get();
+      final existingUid = emailSnap.data()?['activeUid'] as String?;
+      if (existingUid != null && existingUid.isNotEmpty && existingUid != uid) {
+        throw FirebaseAuthException(
+          code: 'email-already-in-use',
+          message:
+              'This email address is already registered. Please login instead.',
+        );
+      }
+    }
+  }
+
+  Future<void> _registerActiveClaims({
+    required String uid,
+    required String phone,
+    required String email,
+  }) async {
+    final now = FieldValue.serverTimestamp();
+    try {
+      if (phone.isNotEmpty) {
+        await _couponClaimsRef.doc(_phoneClaimId(phone)).set({
+          'activeUid': uid,
+          'phone': phone,
+          'updatedAt': now,
+        }, SetOptions(merge: true));
+      }
+      if (email.isNotEmpty && !_isSyntheticAuthEmail(email)) {
+        await _couponClaimsRef.doc(_emailClaimId(email)).set({
+          'activeUid': uid,
+          'email': email.toLowerCase(),
+          'updatedAt': now,
+        }, SetOptions(merge: true));
+      }
+    } on FirebaseException {
+      // Do not block sign-in if claim index update fails.
+    }
   }
 
   Future<({bool blocked, Map<String, int> usage})> _readPreviousCouponClaims({
@@ -453,6 +539,7 @@ class FirebaseAuthService {
   }) async {
     final payload = <String, dynamic>{
       'newUserCouponBlocked': true,
+      'activeUid': FieldValue.delete(),
       if (couponUsage.isNotEmpty) 'couponUsage': couponUsage,
       'updatedAt': FieldValue.serverTimestamp(),
     };

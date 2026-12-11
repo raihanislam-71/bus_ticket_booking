@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../../modules/bus_reviews/models/bus_review.dart';
 import '../../modules/home/models/bus_model.dart';
 import '../../modules/payment/models/payment_method.dart';
+import '../../modules/profile/models/counter_support_model.dart';
 import '../constants/api_endpoints.dart';
 import '../models/booked_ticket.dart';
 import '../models/notification_model.dart';
@@ -38,6 +39,8 @@ class FirestoreService {
       _db.collection(ApiEndpoints.firebaseCollectionUsers);
   CollectionReference<Map<String, dynamic>> get _paymentMethodsRef =>
       _db.collection(ApiEndpoints.firebaseCollectionPaymentMethods);
+  CollectionReference<Map<String, dynamic>> get _counterSupportRef =>
+      _db.collection(ApiEndpoints.firebaseCollectionCounterSupport);
 
   static String formatTravelDate(DateTime date) {
     final y = date.year.toString().padLeft(4, '0');
@@ -115,6 +118,29 @@ class FirestoreService {
       if (raw is! List) return <int>{};
       return raw.whereType<num>().map((n) => n.toInt()).toSet();
     });
+  }
+
+  /// Streams seat numbers booked by the current user for [busId] and [travelDate].
+  Stream<Set<int>> watchUserBookedSeats(String busId, String travelDate) {
+    final uid = currentUid;
+    if (uid == null) return Stream.value(const <int>{});
+    return _bookingsRef
+        .where('userId', isEqualTo: uid)
+        .where('busId', isEqualTo: busId)
+        .where('travelDate', isEqualTo: travelDate)
+        .snapshots()
+        .map((snap) {
+          final seats = <int>{};
+          for (final doc in snap.docs) {
+            final data = doc.data();
+            if (data['status'] == 'cancelled') continue;
+            final raw = data['seats'];
+            if (raw is List) {
+              seats.addAll(raw.whereType<num>().map((n) => n.toInt()));
+            }
+          }
+          return seats;
+        });
   }
 
   /// Atomically reserves seats in `trip_seats` and creates a `bookings` doc.
@@ -321,16 +347,42 @@ class FirestoreService {
   }
 
   /// Fetches all active, non-expired, unused coupons from Firestore `coupons`.
-  Future<List<({String code, String discountType, int discountValue, DateTime? expiresAt})>>
-      fetchActiveCoupons() async {
+  Future<
+    List<
+      ({
+        String code,
+        String discountType,
+        int discountValue,
+        DateTime? expiresAt,
+        int minSpend,
+        String validRoutes,
+        bool isNewUserOnly,
+        String description,
+      })
+    >
+  >
+  fetchActiveCoupons() async {
     final snap = await _couponsRef.where('isActive', isEqualTo: true).get();
     final state = await _fetchUserCouponState();
     return _mapAvailableCoupons(snap.docs, state);
   }
 
   /// Streams active, non-expired, unused coupons in real time.
-  Stream<List<({String code, String discountType, int discountValue, DateTime? expiresAt})>>
-      watchActiveCoupons() {
+  Stream<
+    List<
+      ({
+        String code,
+        String discountType,
+        int discountValue,
+        DateTime? expiresAt,
+        int minSpend,
+        String validRoutes,
+        bool isNewUserOnly,
+        String description,
+      })
+    >
+  >
+  watchActiveCoupons() {
     return _couponsRef.where('isActive', isEqualTo: true).snapshots().asyncMap(
       (snap) async {
         final state = await _fetchUserCouponState();
@@ -339,13 +391,36 @@ class FirestoreService {
     );
   }
 
-  List<({String code, String discountType, int discountValue, DateTime? expiresAt})>
-      _mapAvailableCoupons(
+  List<
+    ({
+      String code,
+      String discountType,
+      int discountValue,
+      DateTime? expiresAt,
+      int minSpend,
+      String validRoutes,
+      bool isNewUserOnly,
+      String description,
+    })
+  >
+  _mapAvailableCoupons(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
     ({Map<String, int> usage, bool newUserCouponBlocked}) state,
   ) {
     final now = DateTime.now();
-    final items = <({String code, String discountType, int discountValue, DateTime? expiresAt})>[];
+    final items =
+        <
+          ({
+            String code,
+            String discountType,
+            int discountValue,
+            DateTime? expiresAt,
+            int minSpend,
+            String validRoutes,
+            bool isNewUserOnly,
+            String description,
+          })
+        >[];
     for (final doc in docs) {
       final data = doc.data();
       final rawExp = data['expiresAt'];
@@ -353,35 +428,166 @@ class FirestoreService {
       if (expiresAt != null && expiresAt.isBefore(now)) continue;
       final code = ((data['code'] as String?) ?? doc.id).trim().toUpperCase();
       if (code.isEmpty) continue;
-      if (state.newUserCouponBlocked && _isNewUserCoupon(code, data)) continue;
+      final isNewUser = _isNewUserCoupon(code, data);
+      if (state.newUserCouponBlocked && isNewUser) continue;
       final limit = ((data['perUserLimit'] ??
                   data['userLimit'] ??
                   data['maxUsesPerUser']) as num?)
               ?.toInt() ??
           0;
       if (limit > 0 && (state.usage[code] ?? 0) >= limit) continue;
+      final minSpend = ((data['minSpend'] ??
+                  data['minAmount'] ??
+                  data['minimumSpend']) as num?)
+              ?.toInt() ??
+          0;
+      final validRoutes =
+          ((data['validRoutes'] ?? data['routes'] ?? data['applicableRoutes'])
+                  as String?)
+              ?.trim() ??
+          '';
+      final description =
+          ((data['description'] ?? data['subtitle']) as String?)?.trim() ?? '';
       items.add((
         code: code,
         discountType: (data['discountType'] as String?) ?? 'percent',
         discountValue: (data['discountValue'] as num?)?.toInt() ?? 0,
         expiresAt: expiresAt,
+        minSpend: minSpend,
+        validRoutes: validRoutes.isEmpty ? 'All routes' : validRoutes,
+        isNewUserOnly: isNewUser,
+        description: description,
       ));
     }
     return items;
   }
 
+  /// Streams active counter support entries from `counter_support`.
+  Stream<List<CounterSupportModel>> watchActiveCounterSupports() {
+    return _counterSupportRef
+        .where('isActive', isEqualTo: true)
+        .snapshots()
+        .map((snap) {
+          final list = snap.docs
+              .map((doc) => CounterSupportModel.fromFirestore(doc.id, doc.data()))
+              .where((c) => c.isActive)
+              .toList();
+          list.sort(
+            (a, b) => a.counterName.toLowerCase().compareTo(
+              b.counterName.toLowerCase(),
+            ),
+          );
+          return list;
+        });
+  }
+
   /// Streams active payment methods configured by admin in Firestore.
   Stream<List<PaymentMethodModel>> watchPaymentMethods() {
-    return _paymentMethodsRef.snapshots().map((snap) {
-      final list = <PaymentMethodModel>[];
-      for (final doc in snap.docs) {
-        final data = doc.data();
-        final active = (data['isActive'] ?? data['enabled'] ?? true) == true;
-        if (!active) continue;
-        list.add(PaymentMethodModel.fromFirestore(doc.id, data));
-      }
-      list.sort((a, b) => a.order.compareTo(b.order));
-      return list;
+    return _paymentMethodsRef.snapshots().asyncMap((snap) async {
+      final list = _parsePaymentMethodDocs(snap.docs);
+      if (list.isNotEmpty || snap.docs.isNotEmpty) return list;
+
+      final settingsDoc = await _db
+          .collection(ApiEndpoints.firebaseCollectionSettings)
+          .doc(ApiEndpoints.firebaseDocPaymentMethods)
+          .get();
+      final data = settingsDoc.data();
+      if (data == null) return const <PaymentMethodModel>[];
+      return _parsePaymentMethodMap(settingsDoc.id, data);
     });
+  }
+
+  List<PaymentMethodModel> _parsePaymentMethodDocs(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    final list = <PaymentMethodModel>[];
+    for (final doc in docs) {
+      list.addAll(_parsePaymentMethodMap(doc.id, doc.data()));
+    }
+    list.sort((a, b) => a.order.compareTo(b.order));
+    return list;
+  }
+
+  List<PaymentMethodModel> _parsePaymentMethodMap(
+    String docId,
+    Map<String, dynamic> data,
+  ) {
+    final list = <PaymentMethodModel>[];
+    for (final listKey in const [
+      'wallets',
+      'gateways',
+      'methods',
+      'paymentMethods',
+      'items',
+    ]) {
+      final rawList = data[listKey];
+      if (rawList is! List) continue;
+      for (var i = 0; i < rawList.length; i++) {
+        final item = rawList[i];
+        if (item is Map) {
+          final map = Map<String, dynamic>.from(item);
+          if (!PaymentMethodModel.isActiveData(map)) continue;
+          final id =
+              (map['id'] ??
+                      map['mid'] ??
+                      map['key'] ??
+                      map['type'] ??
+                      map['name'] ??
+                      '${listKey}_$i')
+                  .toString()
+                  .trim();
+          list.add(PaymentMethodModel.fromFirestore(id, map));
+        }
+      }
+    }
+    if (list.isNotEmpty) return list;
+
+    final hasExplicitName =
+        data['name'] != null ||
+        data['title'] != null ||
+        data['label'] != null ||
+        data['displayName'] != null ||
+        data['methodName'] != null;
+
+    if ((docId == 'default' || docId == ApiEndpoints.firebaseDocPaymentMethods) &&
+        !hasExplicitName) {
+      final list = <PaymentMethodModel>[];
+      var order = 0;
+      for (final entry in data.entries) {
+        final key = entry.key;
+        if (const {
+          'updatedAt',
+          'createdAt',
+          'updatedBy',
+          'isActive',
+          'enabled',
+          'active',
+        }.contains(key)) {
+          continue;
+        }
+        final val = entry.value;
+        if (val is bool) {
+          if (!val) continue;
+          list.add(
+            PaymentMethodModel(
+              id: key,
+              name: PaymentMethodModel.prettyName(key),
+              type: key,
+              order: order++,
+            ),
+          );
+        } else if (val is Map) {
+          final map = Map<String, dynamic>.from(val);
+          if (!PaymentMethodModel.isActiveData(map)) continue;
+          list.add(PaymentMethodModel.fromFirestore(key, map));
+        }
+      }
+      return list;
+    }
+
+    if (!PaymentMethodModel.isActiveData(data)) {
+      return const <PaymentMethodModel>[];
+    }
+    return [PaymentMethodModel.fromFirestore(docId, data)];
   }
 }
