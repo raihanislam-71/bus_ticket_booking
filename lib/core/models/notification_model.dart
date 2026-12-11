@@ -15,6 +15,8 @@ class NotificationModel {
     this.targetUserId,
     this.readBy = const [],
     this.isRead = false,
+    this.createdAt,
+    this.isCoupon = false,
   });
 
   final String id;
@@ -27,6 +29,8 @@ class NotificationModel {
   final String? targetUserId;
   final List<String> readBy;
   final bool isRead;
+  final DateTime? createdAt;
+  final bool isCoupon;
 
   String get title => AppTranslator.isBangla ? titleBn : titleEn;
   String get message => AppTranslator.isBangla ? messageBn : messageEn;
@@ -44,6 +48,8 @@ class NotificationModel {
       targetUserId: targetUserId,
       readBy: readBy ?? this.readBy,
       isRead: isRead ?? this.isRead,
+      createdAt: createdAt,
+      isCoupon: isCoupon,
     );
   }
 
@@ -52,11 +58,13 @@ class NotificationModel {
     Map<String, dynamic> data, {
     String? currentUid,
   }) {
-    final createdAt = data['createdAt'];
+    final rawCreatedAt = data['createdAt'];
+    DateTime? createdAtDate;
     String fallbackTime = '';
-    if (createdAt is Timestamp) {
-      final dt = createdAt.toDate();
-      fallbackTime = '${dt.day}/${dt.month}/${dt.year}';
+    if (rawCreatedAt is Timestamp) {
+      createdAtDate = rawCreatedAt.toDate();
+      fallbackTime =
+          '${createdAtDate.day}/${createdAtDate.month}/${createdAtDate.year}';
     }
     final titleEn =
         (data['titleEn'] as String?) ?? (data['title'] as String?) ?? '';
@@ -66,9 +74,16 @@ class NotificationModel {
     final readByList = readByRaw is List
         ? readByRaw.whereType<String>().toList()
         : const <String>[];
+    final resolvedId = (data['id'] as String?) ?? id;
+    final isCoupon =
+        data['isCoupon'] == true ||
+        (data['type']?.toString().toLowerCase() == 'coupon') ||
+        resolvedId.startsWith('coupon_') ||
+        titleEn.toLowerCase().contains('coupon') ||
+        messageEn.toLowerCase().contains('coupon');
 
     return NotificationModel(
-      id: (data['id'] as String?) ?? id,
+      id: resolvedId,
       titleEn: titleEn,
       titleBn: (data['titleBn'] as String?) ?? titleEn,
       messageEn: messageEn,
@@ -78,6 +93,8 @@ class NotificationModel {
       targetUserId: data['targetUserId'] as String?,
       readBy: readByList,
       isRead: currentUid != null && readByList.contains(currentUid),
+      createdAt: createdAtDate,
+      isCoupon: isCoupon,
     );
   }
 }

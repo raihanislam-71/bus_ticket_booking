@@ -28,8 +28,21 @@ class NotificationService {
     _watchAuthAndStreams();
   }
 
-  List<NotificationModel> get items =>
-      List.unmodifiable([..._couponItems, ..._adminItems]);
+  static const Duration _expiryDuration = Duration(days: 7);
+
+  List<NotificationModel> get items {
+    final now = DateTime.now();
+    final combined = [..._couponItems, ..._adminItems].where((n) {
+      if (n.createdAt == null) return true;
+      return now.difference(n.createdAt!) < _expiryDuration;
+    }).toList();
+    combined.sort((a, b) {
+      final aTime = a.createdAt ?? now;
+      final bTime = b.createdAt ?? now;
+      return bTime.compareTo(aTime);
+    });
+    return List.unmodifiable(combined);
+  }
 
   void _watchAuthAndStreams() {
     _authSub = FirebaseAuth.instance.authStateChanges().listen((user) {
@@ -108,7 +121,16 @@ class NotificationService {
   }
 
   NotificationModel _toCouponNotification(
-    ({String code, String discountType, int discountValue, DateTime? expiresAt})
+    ({
+      String code,
+      String discountType,
+      int discountValue,
+      DateTime? expiresAt,
+      int minSpend,
+      String validRoutes,
+      bool isNewUserOnly,
+      String description,
+    })
         c,
   ) {
     final discount = c.discountType == 'fixed'
@@ -123,6 +145,7 @@ class NotificationService {
           'পরবর্তী যাত্রায় $discount ছাড় পেতে ${c.code} কোড ব্যবহার করুন।',
       timeEn: 'Active',
       timeBn: 'সক্রিয়',
+      isCoupon: true,
     );
   }
 

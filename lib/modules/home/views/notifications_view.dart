@@ -59,51 +59,65 @@ class NotificationsView extends StatelessWidget {
                   separatorBuilder: (_, _) => const SizedBox(height: 12),
                   itemBuilder: (_, index) {
                     final item = items[index];
-                    return Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: AppTheme.cardBg(context),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                          color: item.isRead
-                              ? AppTheme.borderColor(context)
-                              : AppColors.orange.withValues(alpha: 0.5),
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: item.isCoupon
+                          ? () => Get.toNamed<void>('/coupons')
+                          : null,
+                      child: Container(
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppTheme.cardBg(context),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: item.isRead
+                                ? AppTheme.borderColor(context)
+                                : AppColors.orange.withValues(alpha: 0.5),
+                          ),
                         ),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item.title,
-                                  style: TextStyle(
-                                    fontSize: 15.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: titleColor,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                if (item.isCoupon) ...[
+                                  const Icon(
+                                    Icons.local_offer_rounded,
+                                    color: AppColors.orange,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                ],
+                                Expanded(
+                                  child: Text(
+                                    item.title,
+                                    style: TextStyle(
+                                      fontSize: 15.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: titleColor,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              Text(
-                                item.timeLabel,
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  color: mutedColor,
+                                Text(
+                                  item.timeLabel,
+                                  style: TextStyle(
+                                    fontSize: 11.5,
+                                    color: mutedColor,
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            item.message,
-                            style: TextStyle(
-                              fontSize: 13.5,
-                              height: 1.45,
-                              color: mutedColor,
+                              ],
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 8),
+                            Text(
+                              item.message,
+                              style: TextStyle(
+                                fontSize: 13.5,
+                                height: 1.45,
+                                color: mutedColor,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },
