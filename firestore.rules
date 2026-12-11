@@ -27,6 +27,8 @@ service cloud.firestore {
     //   - counterName: string (required, 1..100 chars)
     //   - role: string (required, 'main_admin' or 'sub_admin')
     //   - isActive: bool (required)
+    //   - phoneNumber: string (optional, 0..20 chars)
+    //   - password: string (optional, 0..128 chars)
     //   - createdAt: timestamp (optional, immutable)
     //   - updatedAt: timestamp (required, == request.time)
     //
@@ -91,6 +93,19 @@ service cloud.firestore {
     // Collection: payment_methods
     // Document ID: {methodId}
     // Access: Authenticated users can read; client writes denied (admin-only).
+    //
+    // Collection: counter_support
+    // Document ID: {counterId}
+    // Fields:
+    //   - counterId: string (required, == counterId)
+    //   - counterName: string (required, 1..100 chars)
+    //   - supportName: string (required, 1..120 chars)
+    //   - phoneNumber: string (required, 0..20 chars)
+    //   - email: string (required, valid email <= 120 chars)
+    //   - isActive: bool (required)
+    //   - updatedAt: timestamp (required, == request.time)
+    // Access: Publicly readable (unauthenticated read explicitly requested);
+    //         main_admin only can create/update/delete.
     //
     // ===============================================================
 
@@ -181,7 +196,8 @@ service cloud.firestore {
     function isValidAdmin(data, uid) {
       return hasOnlyAllowedFields([
                'uid', 'email', 'counterName', 'role',
-               'isActive', 'createdAt', 'updatedAt'
+               'isActive', 'phoneNumber', 'password',
+               'createdAt', 'updatedAt'
              ]) &&
              hasRequiredFields([
                'uid', 'email', 'counterName', 'role',
@@ -192,7 +208,28 @@ service cloud.firestore {
              validString(data.counterName, 1, 100) &&
              data.role in ['main_admin', 'sub_admin'] &&
              data.isActive is bool &&
+             (!('phoneNumber' in data) || validString(data.phoneNumber, 0, 20)) &&
+             (!('password' in data) || validString(data.password, 0, 128)) &&
              (!('createdAt' in data) || data.createdAt is timestamp) &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidCounterSupport(data, counterId) {
+      return hasOnlyAllowedFields([
+               'counterId', 'counterName', 'supportName',
+               'phoneNumber', 'email', 'isActive', 'updatedAt'
+             ]) &&
+             hasRequiredFields([
+               'counterId', 'counterName', 'supportName',
+               'phoneNumber', 'email', 'isActive', 'updatedAt'
+             ]) &&
+             data.counterId is string && data.counterId == counterId &&
+             validString(data.counterName, 1, 100) &&
+             validString(data.supportName, 1, 120) &&
+             validString(data.phoneNumber, 0, 20) &&
+             isValidEmail(data.email) &&
+             data.isActive is bool &&
              data.updatedAt is timestamp &&
              data.updatedAt == request.time;
     }
@@ -374,10 +411,19 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Payment methods: authenticated users can read; writes denied from client (admin-only).
+    // Payment methods: authenticated users can read; active admins (isAdmin()) can write payment method configuration.
     match /payment_methods/{methodId} {
       allow read: if isAuthenticated();
-      allow write: if false;
+      allow write: if isAdmin();
+    }
+
+    // Counter support: publicly readable for admin and passenger/user apps;
+    // main_admin only can create, update (with schema validation), or delete.
+    match /counter_support/{counterId} {
+      allow read: if true;
+      allow create, update: if isMainAdmin() &&
+                               isValidCounterSupport(request.resource.data, counterId);
+      allow delete: if isMainAdmin();
     }
   }
 }
