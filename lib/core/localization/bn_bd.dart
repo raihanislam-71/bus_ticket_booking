@@ -282,4 +282,6 @@ const Map<String, String> bnBd = {
   'ticket_expired_title': 'টিকিটের মেয়াদ শেষ',
   'ticket_expired_msg': 'এই বাসটি ইতিমধ্যে গন্তব্যে পৌঁছে গেছে।',
   'travel_date_label': 'যাত্রার তারিখ',
+  'runs_daily': 'প্রতিদিন',
+  'runs_every_days': 'প্রতি @days দিন পরপর',
 };

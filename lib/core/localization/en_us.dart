@@ -281,4 +281,6 @@ const Map<String, String> enUs = {
   'ticket_expired_title': 'Ticket Expired',
   'ticket_expired_msg': 'This bus has already arrived at its destination.',
   'travel_date_label': 'Travel Date',
+  'runs_daily': 'Every day',
+  'runs_every_days': 'Every @days days',
 };

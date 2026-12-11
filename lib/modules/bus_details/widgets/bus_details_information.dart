@@ -170,15 +170,47 @@ class BusDetailsInformation extends StatelessWidget {
       children: [
         Icon(Icons.calendar_today_rounded, color: accent, size: 16),
         const SizedBox(width: 6),
-        Text(
-          travelDateLabel,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.titleColor(context),
+        Expanded(
+          child: Text(
+            travelDateLabel,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.titleColor(context),
+            ),
           ),
         ),
+        const SizedBox(width: 8),
+        _scheduleTag(context),
       ],
+    );
+  }
+
+  Widget _scheduleTag(BuildContext context) {
+    final bool isDark = AppTheme.isDark(context);
+    final Color tagColor = isDark ? AppColors.paleBlue : AppColors.blue;
+    final String label = bus.scheduleIntervalDays == 1
+        ? 'runs_daily'.tr
+        : 'runs_every_days'.trParams({
+            'days': '${bus.scheduleIntervalDays}',
+          });
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: tagColor.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: tagColor,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 
