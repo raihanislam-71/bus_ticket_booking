@@ -15,6 +15,7 @@ class SeatLegendRow extends StatelessWidget {
         _LegendItem(color: const Color(0xFFDEE8F7), label: 'available'.tr),
         _LegendItem(color: const Color(0xFFFFD8B0), label: 'pending'.tr),
         _LegendItem(color: const Color(0xFF9BE3A3), label: 'booked'.tr),
+        _LegendItem(color: const Color(0xFFCBB2FE), label: 'my_booked'.tr),
       ],
     );
   }

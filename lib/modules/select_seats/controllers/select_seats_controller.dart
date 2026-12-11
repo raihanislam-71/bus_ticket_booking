@@ -19,6 +19,9 @@ class SelectSeatsController extends GetxController {
   bool hasExtraLastSeat = false;
   bool _suppressOwnConflictAlert = false;
   StreamSubscription<Set<int>>? _seatsSub;
+  StreamSubscription<Set<int>>? _mySeatsSub;
+  Set<int> _bookedSeats = <int>{};
+  Set<int> _myBookedSeats = <int>{};
 
   static const int _minRows = 2;
   static const int _maxRows = 15;
@@ -79,31 +82,49 @@ class SelectSeatsController extends GetxController {
 
   void _listenToBookedSeats() {
     if (!Get.isRegistered<FirestoreService>()) return;
-    _seatsSub = Get.find<FirestoreService>()
+    final firestore = Get.find<FirestoreService>();
+    _seatsSub = firestore
         .watchBookedSeats(bus.id, travelDate)
         .listen((booked) {
-      final conflicts = <int>[];
-      seats = seats.map((s) {
-        if (booked.contains(s.number)) {
-          if (s.status == SeatStatus.selected) conflicts.add(s.number);
-          return s.copyWith(status: SeatStatus.booked);
-        }
-        if (s.status == SeatStatus.booked) {
-          return s.copyWith(status: SeatStatus.available);
-        }
-        return s;
-      }).toList();
-
-      if (conflicts.isNotEmpty &&
-          !_suppressOwnConflictAlert &&
-          Get.currentRoute != '/e-ticket') {
-        AppSnackbar.error(
-          'seat_already_booked'.tr,
-          '${'seat_label'.tr} ${conflicts.join(', ')} ${'already_booked'.tr}',
-        );
-      }
-      update();
+      _bookedSeats = booked;
+      _syncSeatStatuses(checkConflicts: true);
     }, onError: (_) {});
+
+    _mySeatsSub = firestore
+        .watchUserBookedSeats(bus.id, travelDate)
+        .listen((mine) {
+      _myBookedSeats = mine;
+      _syncSeatStatuses(checkConflicts: false);
+    }, onError: (_) {});
+  }
+
+  void _syncSeatStatuses({required bool checkConflicts}) {
+    final conflicts = <int>[];
+    seats = seats.map((s) {
+      if (_bookedSeats.contains(s.number) || _myBookedSeats.contains(s.number)) {
+        if (checkConflicts && s.status == SeatStatus.selected) {
+          conflicts.add(s.number);
+        }
+        final status = _myBookedSeats.contains(s.number)
+            ? SeatStatus.bookedByMe
+            : SeatStatus.booked;
+        return s.copyWith(status: status);
+      }
+      if (s.status == SeatStatus.booked || s.status == SeatStatus.bookedByMe) {
+        return s.copyWith(status: SeatStatus.available);
+      }
+      return s;
+    }).toList();
+
+    if (conflicts.isNotEmpty &&
+        !_suppressOwnConflictAlert &&
+        Get.currentRoute != '/e-ticket') {
+      AppSnackbar.error(
+        'seat_already_booked'.tr,
+        '${'seat_label'.tr} ${conflicts.join(', ')} ${'already_booked'.tr}',
+      );
+    }
+    update();
   }
 
   void setOwnBookingInProgress(bool active) {
@@ -112,10 +133,13 @@ class SelectSeatsController extends GetxController {
 
   void clearSelectedSeats() {
     _suppressOwnConflictAlert = true;
+    final selectedNums = selectedSeatNumbers.toSet();
+    _myBookedSeats = {..._myBookedSeats, ...selectedNums};
+    _bookedSeats = {..._bookedSeats, ...selectedNums};
     seats = seats
         .map(
           (s) => s.status == SeatStatus.selected
-              ? s.copyWith(status: SeatStatus.booked)
+              ? s.copyWith(status: SeatStatus.bookedByMe)
               : s,
         )
         .toList();
@@ -150,7 +174,7 @@ class SelectSeatsController extends GetxController {
     final i = seats.indexWhere((s) => s.number == seatNumber);
     if (i == -1) return;
     final s = seats[i];
-    if (s.status == SeatStatus.booked) {
+    if (s.status == SeatStatus.booked || s.status == SeatStatus.bookedByMe) {
       AppSnackbar.error('${'seat_label'.tr} $seatNumber', 'already_booked'.tr);
       return;
     }
@@ -190,6 +214,7 @@ class SelectSeatsController extends GetxController {
   @override
   void onClose() {
     _seatsSub?.cancel();
+    _mySeatsSub?.cancel();
     super.onClose();
   }
 }

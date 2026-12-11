@@ -1,5 +1,5 @@
 /// Availability status of a single bus seat.
-enum SeatStatus { available, selected, booked }
+enum SeatStatus { available, selected, booked, bookedByMe }
 
 /// Model representing an individual seat in the bus layout.
 class SeatModel {

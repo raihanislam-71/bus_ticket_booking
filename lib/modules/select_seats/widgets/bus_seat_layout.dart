@@ -107,6 +107,7 @@ class BusSeatLayout extends StatelessWidget {
       SeatStatus.available => const Color(0xFFE4EEFC),
       SeatStatus.selected => const Color(0xFFFFD8B0),
       SeatStatus.booked => const Color(0xFF9BE3A3),
+      SeatStatus.bookedByMe => const Color(0xFFCBB2FE),
     };
     return InkWell(
       onTap: () => onSeatTap(seat.number),
@@ -116,6 +117,9 @@ class BusSeatLayout extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(8),
+          border: seat.status == SeatStatus.bookedByMe
+              ? Border.all(color: const Color(0xFF7C3AED), width: 1.3)
+              : null,
         ),
         child: Text(
           '${seat.number}',

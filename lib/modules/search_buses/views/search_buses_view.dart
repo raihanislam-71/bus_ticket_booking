@@ -34,7 +34,8 @@ class SearchBusesView extends StatelessWidget {
           leading: IconButton(
             onPressed: onBackTap ?? Get.back,
             icon: Icon(
-              Icons.arrow_back_rounded,
+              Icons.arrow_back_ios,
+              size: 20,
               color: AppTheme.titleColor(context),
             ),
           ),
