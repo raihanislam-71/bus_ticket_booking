@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
+import '../../../core/widgets/location_text.dart';
 import '../controllers/e_ticket_controller.dart';
 import '../widgets/ticket_action_buttons.dart';
 import '../widgets/ticket_qr_code.dart';
@@ -103,8 +104,8 @@ class ETicketView extends StatelessWidget {
                     style: TextStyle(fontSize: 15, color: subtitleColor),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    AppTranslator.text(controller.ticket.route),
+                  LocationText(
+                    text: controller.ticket.route,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 17,

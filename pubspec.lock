@@ -901,6 +901,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.28.0"
+  scriptly:
+    dependency: "direct main"
+    description:
+      name: scriptly
+      sha256: b58b7a013ee61ab672e6a3348c7532f9107fd099d71860cac2a5322de4cc47fa
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.6.0"
   share_plus:
     dependency: "direct main"
     description:

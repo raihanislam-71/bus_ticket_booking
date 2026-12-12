@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
+import '../../../core/widgets/location_text.dart';
 import '../../home/models/bus_model.dart';
 
 class BusRouteCard extends StatelessWidget {
@@ -38,7 +39,9 @@ class BusRouteCard extends StatelessWidget {
                 size: 21,
               ),
               const SizedBox(width: 8),
-              Expanded(child: _place(context, origin, CrossAxisAlignment.start)),
+              Expanded(
+                child: _place(context, origin, CrossAxisAlignment.start),
+              ),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Icon(
@@ -87,8 +90,8 @@ class BusRouteCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: alignment,
       children: [
-        Text(
-          AppTranslator.text(city),
+        LocationText(
+          text: city,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
@@ -157,9 +160,7 @@ class BusRouteCard extends StatelessWidget {
     final Color lineColor = AppTheme.borderColor(context);
     return Row(
       children: [
-        Expanded(
-          child: Divider(height: 1, thickness: 1, color: lineColor),
-        ),
+        Expanded(child: Divider(height: 1, thickness: 1, color: lineColor)),
         Container(
           width: 8,
           height: 8,
@@ -169,9 +170,7 @@ class BusRouteCard extends StatelessWidget {
             shape: BoxShape.circle,
           ),
         ),
-        Expanded(
-          child: Divider(height: 1, thickness: 1, color: lineColor),
-        ),
+        Expanded(child: Divider(height: 1, thickness: 1, color: lineColor)),
       ],
     );
   }

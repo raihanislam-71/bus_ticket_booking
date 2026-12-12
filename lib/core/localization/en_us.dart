@@ -46,8 +46,7 @@ const Map<String, String> enUs = {
   'logout_confirm': 'Are you sure you want to logout?',
   'yes_logout': 'Yes, Logout',
   'delete_account': 'Delete Account',
-  'delete_account_confirm':
-      'Are you sure you want to permanently delete your account? This action cannot be undone.',
+  'delete_account_confirm': 'Are you sure you want to permanently delete your account? This action cannot be undone.',
   'yes_delete': 'Delete Account',
   'account_deleted_msg': 'Your account has been deleted.',
   'delete_account_failed': 'Could not delete account.',
@@ -164,6 +163,8 @@ const Map<String, String> enUs = {
   'drop_off_label': 'Drop-off:',
   'stops_label': 'Stops:',
   'no_stops_listed': 'No stops listed',
+  'location_translation_unavailable':
+      'Translation unavailable. Connect to Wi-Fi and try again.',
   'price_per_seat': 'Price per seat',
   'bus_features': 'Bus features',
   'select_seats': 'Select Seats',

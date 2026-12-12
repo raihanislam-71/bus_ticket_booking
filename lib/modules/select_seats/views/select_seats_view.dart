@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
+import '../../../core/widgets/location_text.dart';
 import '../controllers/select_seats_controller.dart';
 import '../widgets/bus_seat_layout.dart';
 import '../widgets/seat_legend_row.dart';
@@ -97,8 +98,8 @@ class SelectSeatsView extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Expanded(
-              child: Text(
-                AppTranslator.text(c.bus.route),
+              child: LocationText(
+                text: c.bus.route,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

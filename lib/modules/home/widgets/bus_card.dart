@@ -6,6 +6,7 @@ import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
 import '../../../core/utils/travel_date_helper.dart';
 import '../../../core/widgets/cloudinary_image.dart';
+import '../../../core/widgets/location_text.dart';
 import '../models/bus_model.dart';
 
 class BusCard extends StatelessWidget {
@@ -39,7 +40,9 @@ class BusCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color: AppColors.deepNavy.withValues(alpha: isDark ? 0.2 : 0.06),
+                color: AppColors.deepNavy.withValues(
+                  alpha: isDark ? 0.2 : 0.06,
+                ),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
@@ -54,8 +57,8 @@ class BusCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      AppTranslator.text(bus.route),
+                    LocationText(
+                      text: bus.route,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -132,8 +135,9 @@ class BusCard extends StatelessWidget {
 
   Widget _buildDateRow(BuildContext context) {
     final effectiveDate = travelDate ?? bus.nextTripDate() ?? DateTime.now();
-    final Color dateColor =
-        AppTheme.isDark(context) ? AppColors.white : Colors.black;
+    final Color dateColor = AppTheme.isDark(context)
+        ? AppColors.white
+        : Colors.black;
     return Row(
       children: [
         Icon(Icons.calendar_today_rounded, color: dateColor, size: 14),

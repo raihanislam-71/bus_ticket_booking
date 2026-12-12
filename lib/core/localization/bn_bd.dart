@@ -46,8 +46,7 @@ const Map<String, String> bnBd = {
   'logout_confirm': 'আপনি কি নিশ্চিতভাবে লগআউট করতে চান?',
   'yes_logout': 'হ্যাঁ, লগআউট',
   'delete_account': 'অ্যাকাউন্ট মুছুন',
-  'delete_account_confirm':
-      'আপনি কি নিশ্চিতভাবে আপনার অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলতে চান? এই কাজটি আর ফিরিয়ে আনা যাবে না।',
+  'delete_account_confirm': 'আপনি কি নিশ্চিতভাবে আপনার অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলতে চান? এই কাজটি আর ফিরিয়ে আনা যাবে না।',
   'yes_delete': 'হ্যাঁ, মুছে ফেলুন',
   'account_deleted_msg': 'আপনার অ্যাকাউন্ট মুছে ফেলা হয়েছে।',
   'delete_account_failed': 'অ্যাকাউন্ট মুছে ফেলা যায়নি।',
@@ -65,8 +64,7 @@ const Map<String, String> bnBd = {
   'photo_pick_failed': 'ক্যামেরা বা গ্যালারি ব্যবহার করা যায়নি।',
 
   // Change Password
-  'change_password_subtitle':
-      'আপনার বর্তমান পাসওয়ার্ড দিন এবং একটি শক্তিশালী নতুন পাসওয়ার্ড সেট করুন।',
+  'change_password_subtitle': 'আপনার বর্তমান পাসওয়ার্ড দিন এবং একটি শক্তিশালী নতুন পাসওয়ার্ড সেট করুন।',
   'current_password': 'বর্তমান পাসওয়ার্ড',
   'new_password': 'নতুন পাসওয়ার্ড',
   'confirm_password': 'পাসওয়ার্ড নিশ্চিত করুন',
@@ -164,6 +162,8 @@ const Map<String, String> bnBd = {
   'drop_off_label': 'নামার স্থান:',
   'stops_label': 'স্টপেজ:',
   'no_stops_listed': 'কোনো স্টপেজ উল্লেখ নেই',
+  'location_translation_unavailable':
+      'অনুবাদ পাওয়া যায়নি। Wi-Fi-এ যুক্ত হয়ে আবার চেষ্টা করুন।',
   'price_per_seat': 'প্রতি সিটের ভাড়া',
   'bus_features': 'বাসের সুবিধাসমূহ',
   'select_seats': 'সিট নির্বাচন',

@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
 import '../../../core/widgets/cloudinary_image.dart';
+import '../../../core/widgets/location_text.dart';
 import '../../home/models/bus_model.dart';
 
 class BookingSummaryCard extends StatelessWidget {
@@ -55,8 +56,8 @@ class BookingSummaryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  AppTranslator.text(bus.route),
+                LocationText(
+                  text: bus.route,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(

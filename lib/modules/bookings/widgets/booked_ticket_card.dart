@@ -5,6 +5,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
 import '../../../core/models/booked_ticket.dart';
+import '../../../core/widgets/location_text.dart';
 
 class BookedTicketCard extends StatelessWidget {
   const BookedTicketCard({
@@ -83,15 +84,12 @@ class BookedTicketCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                   ],
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: mutedColor,
-                  ),
+                  Icon(Icons.chevron_right_rounded, color: mutedColor),
                 ],
               ),
               const SizedBox(height: 12),
-              Text(
-                AppTranslator.text(ticket.route),
+              LocationText(
+                text: ticket.route,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -101,10 +99,7 @@ class BookedTicketCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 AppTranslator.text(ticket.busName),
-                style: TextStyle(
-                  fontSize: 14,
-                  color: mutedColor,
-                ),
+                style: TextStyle(fontSize: 14, color: mutedColor),
               ),
               const SizedBox(height: 12),
               Row(
@@ -141,10 +136,7 @@ class BookedTicketCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 '${'departure_label'.tr}: ${ticket.departureTime} • ${ticket.arrivalTime}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: mutedColor,
-                ),
+                style: TextStyle(fontSize: 12, color: mutedColor),
               ),
             ],
           ),

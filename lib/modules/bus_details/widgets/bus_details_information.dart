@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_theme.dart';
 import '../../../core/localization/app_translator.dart';
+import '../../../core/widgets/location_text.dart';
 import '../../home/models/bus_model.dart';
 import 'bus_feature_tags.dart';
 import 'bus_route_card.dart';
@@ -29,13 +30,12 @@ class BusDetailsInformation extends StatelessWidget {
   final String destination;
   final VoidCallback onSeeAllReviews;
 
-  String get boardingPoint => AppTranslator.text(
-      bus.boardingPoint.isEmpty ? origin : bus.boardingPoint);
-  String get dropOffPoint => AppTranslator.text(
-      bus.dropOffPoint.isEmpty ? destination : bus.dropOffPoint);
-  String get stops => bus.stops.isEmpty
-      ? 'no_stops_listed'.tr
-      : bus.stops.map(AppTranslator.text).join(' - ');
+  String get boardingPoint =>
+      bus.boardingPoint.isEmpty ? origin : bus.boardingPoint;
+  String get dropOffPoint =>
+      bus.dropOffPoint.isEmpty ? destination : bus.dropOffPoint;
+  String get stops =>
+      bus.stops.isEmpty ? 'no_stops_listed'.tr : bus.stops.join(' - ');
 
   @override
   Widget build(BuildContext context) {
@@ -51,8 +51,8 @@ class BusDetailsInformation extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              AppTranslator.text(bus.route),
+            LocationText(
+              text: bus.route,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
