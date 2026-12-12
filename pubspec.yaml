@@ -54,6 +54,7 @@ flutter:
 
   assets:
     - assets/
+    - assets/mobile_banking_logo/
 
   uses-material-design: true
 
