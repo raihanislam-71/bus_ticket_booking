@@ -25,6 +25,13 @@ class FirestoreService {
 
   String? get currentUid => _auth.currentUser?.uid;
 
+  Future<String> fetchCurrentUserEmail() async {
+    final uid = currentUid;
+    if (uid == null) return '';
+    final email = (await _usersRef.doc(uid).get()).data()?['email'];
+    return email is String ? email.trim() : '';
+  }
+
   CollectionReference<Map<String, dynamic>> get _busesRef =>
       _db.collection(ApiEndpoints.firebaseCollectionBuses);
   CollectionReference<Map<String, dynamic>> get _bookingsRef =>

@@ -29,6 +29,7 @@
     "rules": "firestore.rules"
   },
   "hosting": {
+    "target": "user",
     "public": "build/web",
     "ignore": [
       "firebase.json",

@@ -1,5 +1,15 @@
 {
   "projects": {
     "default": "bus-ticket-booking-63be9"
-  }
+  },
+  "targets": {
+    "bus-ticket-booking-63be9": {
+      "hosting": {
+        "user": [
+          "raibus-booking"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

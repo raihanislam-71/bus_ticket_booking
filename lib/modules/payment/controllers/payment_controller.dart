@@ -201,6 +201,8 @@ class PaymentController extends GetxController {
     try {
       final profile = await Get.find<AppSettingsService>().getUserProfile();
       final authUser = Get.find<FirebaseAuthService>().currentUser;
+      final passengerEmail = await Get.find<FirestoreService>()
+          .fetchCurrentUserEmail();
       final passengerName = passengers.isNotEmpty
           ? (passengers.first['name'] ?? profile.name)
           : profile.name;
@@ -211,7 +213,7 @@ class PaymentController extends GetxController {
         travelDate: travelDate,
         passengerName: passengerName,
         passengerPhone: authUser?.phoneNumber ?? profile.phone,
-        passengerEmail: authUser?.email ?? '',
+        passengerEmail: passengerEmail,
         discountAmount: discountAmount,
         couponCode: appliedCoupon,
       );
