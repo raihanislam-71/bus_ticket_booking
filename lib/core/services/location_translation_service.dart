@@ -28,7 +28,8 @@ abstract final class LocationTranslationService {
     if (!AppTranslator.isBangla || input.trim().isEmpty) {
       return Future.value(LocationTranslationResult(text: input));
     }
-    if (!RegExp(r'[A-Za-z]').hasMatch(input) ||
+    if (AppTranslator.containsKnownLocation(input) ||
+        !RegExp(r'[A-Za-z]').hasMatch(input) ||
         kIsWeb ||
         defaultTargetPlatform != TargetPlatform.android) {
       return Future.value(LocationTranslationResult(text: fallback));

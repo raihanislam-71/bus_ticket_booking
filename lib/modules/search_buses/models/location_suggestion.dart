@@ -1,5 +1,7 @@
 import 'package:bd_address_picker/bd_address_picker.dart';
 
+import '../../../core/localization/app_translator.dart';
+
 class LocationSuggestion {
   const LocationSuggestion({
     required this.name,
@@ -17,19 +19,22 @@ class LocationSuggestion {
 
   factory LocationSuggestion.fromResult(BdAddressSearchResult result) {
     final parentNames = <String>[];
+    final language = AppTranslator.isBangla
+        ? BdLanguage.bangla
+        : BdLanguage.english;
     final district = result.district;
     final upazila = result.upazila;
     if (upazila != null && district != null) {
-      parentNames.add(district.displayName(BdLanguage.both));
+      parentNames.add(district.displayName(language));
     }
     if (district != null) {
-      parentNames.add(result.division.displayName(BdLanguage.both));
+      parentNames.add(result.division.displayName(language));
     }
 
     final name =
-        upazila?.displayName(BdLanguage.both) ??
-        district?.displayName(BdLanguage.both) ??
-        result.division.displayName(BdLanguage.both);
+        upazila?.displayName(language) ??
+        district?.displayName(language) ??
+        result.division.displayName(language);
     final searchName =
         upazila?.nameEn ?? district?.nameEn ?? result.division.nameEn;
 

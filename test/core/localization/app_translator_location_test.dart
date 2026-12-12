@@ -28,6 +28,15 @@ void main() {
         AppTranslator.location('Brahmanbaria → Dhaka'),
         'ব্রাহ্মণবাড়িয়া → ঢাকা',
       );
+      expect(
+        AppTranslator.location('Dhaka - Gabtoli Bus Terminal'),
+        'ঢাকা - গাবতলী বাস টার্মিনাল',
+      );
+      expect(AppTranslator.text('USB Charging'), 'ইউএসবি চার্জিং');
+      expect(
+        AppTranslator.location('Humayun Rashid Chattar, Sylhet'),
+        'হুমায়ুন রশীদ চত্বর, সিলেট',
+      );
 
       final unknownLocation = AppTranslator.location('Unknown Harbor');
       expect(RegExp(r'[A-Za-z]').hasMatch(unknownLocation), isFalse);

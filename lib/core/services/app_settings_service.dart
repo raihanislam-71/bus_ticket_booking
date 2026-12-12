@@ -53,10 +53,11 @@ class AppSettingsService {
   }
 
   Future<Locale> getLocale({String? uid}) async {
-    if (uid == null || uid.isEmpty) return const Locale('en', 'US');
     final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString('${_localeKey}_$uid');
-    return parseLocale(code);
+    final userLocale = uid == null || uid.isEmpty
+        ? null
+        : prefs.getString('${_localeKey}_$uid');
+    return parseLocale(userLocale ?? prefs.getString(_localeKey));
   }
 
   static Locale parseLocale(String? code) {
@@ -71,9 +72,12 @@ class AppSettingsService {
   }
 
   Future<void> saveLocale(Locale locale, {String? uid}) async {
-    if (uid == null || uid.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('${_localeKey}_$uid', localeToString(locale));
+    final localeCode = localeToString(locale);
+    await prefs.setString(_localeKey, localeCode);
+    if (uid != null && uid.isNotEmpty) {
+      await prefs.setString('${_localeKey}_$uid', localeCode);
+    }
   }
 
   Future<({String name, String phone, String? photoPath})>

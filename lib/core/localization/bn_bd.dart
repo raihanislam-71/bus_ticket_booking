@@ -1,5 +1,7 @@
+import 'bn_bd_location_names.dart';
+
 /// Bangla (BD) translation strings for the application.
-const Map<String, String> bnBd = {
+final Map<String, String> bnBd = {
   // Common
   'app_name': 'রাই বাস',
   'success': 'সফল',
@@ -284,4 +286,5 @@ const Map<String, String> bnBd = {
   'travel_date_label': 'যাত্রার তারিখ',
   'runs_daily': 'প্রতিদিন',
   'runs_every_days': 'প্রতি @days দিন পরপর',
+  ...bnBdLocationNames,
 };

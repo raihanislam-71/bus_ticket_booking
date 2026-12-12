@@ -1,5 +1,6 @@
 import 'dart:ui' show Locale;
 
+import 'package:bus_ticket_booking/core/localization/app_translator.dart';
 import 'package:bus_ticket_booking/core/services/location_translation_service.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -32,10 +33,12 @@ void main() {
             return 'সায়েদাবাদ';
           });
 
-      final result = await LocationTranslationService.translate('Sayedabad');
+      final result = await LocationTranslationService.translate(
+        'Mystery Harbor',
+      );
 
       expect(receivedCall?.method, 'translateLocation');
-      expect(receivedCall?.arguments, {'text': 'Sayedabad'});
+      expect(receivedCall?.arguments, {'text': 'Mystery Harbor'});
       expect(result.text, 'সায়েদাবাদ');
       expect(result.translatedByGoogle, isTrue);
       expect(result.unavailable, isFalse);
@@ -48,27 +51,11 @@ void main() {
           throw PlatformException(code: 'MODEL_DOWNLOAD_FAILED');
         });
 
-    final result = await LocationTranslationService.translate(
-      'Sayedabad Bus Terminal',
-    );
+    final result = await LocationTranslationService.translate('Unknown Harbor');
 
-    expect(result.text, 'সায়েদাবাদ বাস টার্মিনাল');
+    expect(result.text, AppTranslator.location('Unknown Harbor'));
     expect(result.translatedByGoogle, isFalse);
     expect(result.unavailable, isTrue);
-  });
-
-  test('corrects the translated spelling of Brahmanbaria', () async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(channel, (call) async {
-          return 'ব্রাহ্মণবারিয়া → ঢাকা';
-        });
-
-    final result = await LocationTranslationService.translate(
-      'Brahmanbaria → Dhaka',
-    );
-
-    expect(result.text, 'ব্রাহ্মণবাড়িয়া → ঢাকা');
-    expect(result.translatedByGoogle, isTrue);
   });
 
   test('keeps the existing fallback on non-Android platforms', () async {

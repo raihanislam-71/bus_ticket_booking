@@ -313,7 +313,9 @@ class FirebaseAuthService {
         'photoUrl': user.photoURL,
         'role': 'user',
         'themeMode': 'system',
-        'language': 'en_US',
+        'language': AppSettingsService.localeToString(
+          Get.locale ?? const Locale('en', 'US'),
+        ),
         if (claimInfo.blocked) 'newUserCouponBlocked': true,
         if (claimInfo.usage.isNotEmpty) 'couponUsage': claimInfo.usage,
         'createdAt': now,
@@ -529,7 +531,7 @@ class FirebaseAuthService {
     await settings.clearUserProfile();
     await settings.clearUserPreferences(uid);
     Get.changeThemeMode(ThemeMode.system);
-    Get.updateLocale(const Locale('en', 'US'));
+    Get.updateLocale(await settings.getLocale());
   }
 
   Future<void> _saveDeletedAccountClaims({
@@ -563,7 +565,6 @@ class FirebaseAuthService {
   Future<void> signOut() async {
     await AppSettingsService().clearUserProfile();
     Get.changeThemeMode(ThemeMode.system);
-    Get.updateLocale(const Locale('en', 'US'));
     await _auth.signOut();
   }
 }

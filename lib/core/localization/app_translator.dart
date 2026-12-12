@@ -1,6 +1,8 @@
 import 'package:get/get.dart';
 import 'package:scriptly/scriptly.dart';
 
+import 'bn_bd_location_names.dart';
+
 /// Translates structured app entities (bus names, cities, categories, features)
 /// into Bangla when the active locale is Bangla (`bn`).
 abstract final class AppTranslator {
@@ -20,6 +22,7 @@ abstract final class AppTranslator {
     'Dampara': 'দামপাড়া',
     'Bus Terminal': 'বাস টার্মিনাল',
     'AC Sleeper': 'এসি স্লিপার',
+    'USB Charging': 'ইউএসবি চার্জিং',
     'Non AC': 'নন এসি',
     'AC': 'এসি',
     'All': 'সব',
@@ -40,30 +43,17 @@ abstract final class AppTranslator {
     'km': 'কিমি',
   };
 
-  static const Map<String, String> _locationOverrides = {
-    'AK Khan Gate': 'এ কে খান গেট',
-    'A.K. Khan Gate': 'এ কে খান গেট',
-    'Brahmanbaria': 'ব্রাহ্মণবাড়িয়া',
-    'Sayedabad': 'সায়েদাবাদ',
-    'Sayadabad': 'সায়েদাবাদ',
-    'Kalatoli': 'কলাতলী',
-    'Kolatoli': 'কলাতলী',
-    'Dolphin Mor': 'ডলফিন মোড়',
-    'Dolphin': 'ডলফিন',
-    'Mor': 'মোড়',
-    'Gate': 'গেট',
-    'Bus Terminal': 'বাস টার্মিনাল',
-    'Bus Stand': 'বাস স্ট্যান্ড',
-    'Bus Stop': 'বাস স্টপ',
-    'New': 'নিউ',
-    'Place': 'প্লেস',
-    'Terminal': 'টার্মিনাল',
-    'Road': 'রোড',
-    'Bridge': 'ব্রিজ',
-    'Market': 'মার্কেট',
-    'Circle': 'সার্কেল',
-    'Junction': 'জংশন',
+  static final Map<String, String> _normalizedLocationNames = {
+    for (final entry in bnBdLocationNames.entries)
+      entry.key.toLowerCase(): entry.value,
   };
+
+  static final RegExp _locationNamePattern = () {
+    final entries = bnBdLocationNames.entries.toList()
+      ..sort((left, right) => right.key.length.compareTo(left.key.length));
+    final alternatives = entries.map((entry) => RegExp.escape(entry.key));
+    return RegExp('\\b(?:${alternatives.join('|')})\\b', caseSensitive: false);
+  }();
 
   /// Translates structured [input] to Bangla if active locale is `bn`.
   static String text(String input) {
@@ -81,12 +71,33 @@ abstract final class AppTranslator {
   /// Converts place names to Bangla without changing other user-provided text.
   static String location(String input) {
     if (!isBangla || input.trim().isEmpty) return input;
+
+    final translated = StringBuffer();
+    var offset = 0;
+    for (final match in _locationNamePattern.allMatches(input)) {
+      translated.write(_transliterate(input.substring(offset, match.start)));
+      translated.write(
+        _normalizedLocationNames[match.group(0)!.toLowerCase()] ??
+            _transliterate(match.group(0)!),
+      );
+      offset = match.end;
+    }
+
+    translated.write(_transliterate(input.substring(offset)));
+    return translated.toString();
+  }
+
+  static String _transliterate(String input) {
+    if (!RegExp(r'[A-Za-z]').hasMatch(input)) return input;
     return Scriptly.convert(
-      text(input),
+      input,
       from: LanguageScript.latin,
       to: LanguageScript.bengali,
-      options: const ConversionOptions(customDictionary: _locationOverrides),
     ).text;
+  }
+
+  static bool containsKnownLocation(String input) {
+    return _locationNamePattern.hasMatch(input);
   }
 
   static String correctLocationTranslation(String source, String translated) {
