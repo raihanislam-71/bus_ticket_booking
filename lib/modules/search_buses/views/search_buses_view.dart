@@ -8,7 +8,6 @@ import '../../home/widgets/bus_card.dart';
 import '../../home/widgets/home_bottom_nav_bar.dart';
 import '../controllers/search_buses_controller.dart';
 import '../widgets/route_search_card.dart';
-import '../widgets/trip_type_toggle.dart';
 
 /// Search Buses screen with white AppBar, route form, and matching bus cards.
 class SearchBusesView extends StatelessWidget {
@@ -56,11 +55,6 @@ class SearchBusesView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  TripTypeToggle(
-                    isRoundTrip: controller.isRoundTrip,
-                    onChanged: controller.setTripType,
-                  ),
-                  const SizedBox(height: 18),
                   RouteSearchCard(
                     fromCityController: controller.fromCityTextController,
                     toCityController: controller.toCityTextController,

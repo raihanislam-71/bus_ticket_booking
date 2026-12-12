@@ -39,6 +39,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.text('One Way'), findsNothing);
+    expect(find.text('Round Trip'), findsNothing);
+
     final fields = find.byType(TextField);
     expect(fields, findsNWidgets(2));
     final dateRowTop = tester.getTopLeft(find.text('Travel Date')).dy;

@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/constants/app_assets.dart';
 import '../../../core/constants/app_theme.dart';
 import '../models/payment_method.dart';
 
@@ -84,7 +86,7 @@ class PaymentMethodsCard extends StatelessWidget {
           children: [
             _radio(context, selected),
             const SizedBox(width: 14),
-            Icon(_iconFor(method), color: _colorFor(context, method), size: 25),
+            _methodIcon(context, method),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -143,13 +145,36 @@ class PaymentMethodsCard extends StatelessWidget {
         : null,
   );
 
+  Widget _methodIcon(BuildContext context, PaymentMethodModel method) {
+    final asset = _logoAssetFor(method);
+    if (asset == null) {
+      return Icon(
+        _iconFor(method),
+        color: AppTheme.iconColor(context),
+        size: 25,
+      );
+    }
+
+    if (asset.endsWith('.svg')) {
+      return SvgPicture.asset(asset, width: 25, height: 25);
+    }
+    return Image.asset(asset, width: 25, height: 25, fit: BoxFit.contain);
+  }
+
+  String? _logoAssetFor(PaymentMethodModel method) {
+    final key = '${method.normalizedKey} ${method.name.toLowerCase()}';
+    if (key.contains('bkash')) return AppAssets.bkashPaymentLogo;
+    if (key.contains('nagad')) return AppAssets.nagadPaymentLogo;
+    if (key.contains('rocket')) return AppAssets.rocketPaymentLogo;
+    if (key.contains('upay')) return AppAssets.upayPaymentLogo;
+    return null;
+  }
+
   IconData _iconFor(PaymentMethodModel method) {
     final key = '${method.normalizedKey} ${method.name.toLowerCase()}';
-    if (key.contains('bkash')) return Icons.account_balance_wallet_rounded;
-    if (key.contains('nagad')) return Icons.account_balance_wallet_outlined;
-    if (key.contains('rocket')) return Icons.rocket_launch_rounded;
-    if (key.contains('upay')) return Icons.account_balance_wallet_rounded;
-    if (key.contains('card') || key.contains('visa') || key.contains('master')) {
+    if (key.contains('card') ||
+        key.contains('visa') ||
+        key.contains('master')) {
       return Icons.credit_card_outlined;
     }
     if (key.contains('bank') || key.contains('dbbl') || key.contains('nexus')) {
@@ -157,14 +182,5 @@ class PaymentMethodsCard extends StatelessWidget {
     }
     if (key.contains('ssl')) return Icons.verified_user_outlined;
     return Icons.payments_outlined;
-  }
-
-  Color _colorFor(BuildContext context, PaymentMethodModel method) {
-    final key = '${method.normalizedKey} ${method.name.toLowerCase()}';
-    if (key.contains('bkash')) return const Color(0xFFE2136E);
-    if (key.contains('nagad')) return const Color(0xFFF26722);
-    if (key.contains('rocket')) return const Color(0xFF8A2BE2);
-    if (key.contains('upay')) return const Color(0xFF0072BC);
-    return AppTheme.iconColor(context);
   }
 }
