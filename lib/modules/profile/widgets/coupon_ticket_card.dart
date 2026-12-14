@@ -4,17 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/constants/app_theme.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/coupon_eligibility_helper.dart';
 
-typedef ActiveCoupon = ({
-  String code,
-  String discountType,
-  int discountValue,
-  DateTime? expiresAt,
-  int minSpend,
-  String validRoutes,
-  bool isNewUserOnly,
-  String description,
-});
+typedef ActiveCoupon = CouponRule;
 
 /// Ticket-style coupon card matching the purple gradient & dashed code box UI.
 class CouponTicketCard extends StatelessWidget {
@@ -68,15 +60,22 @@ class CouponTicketCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'COUPON',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.white.withValues(alpha: 0.85),
-                  letterSpacing: 1.4,
+              Expanded(
+                child: Text(
+                  coupon.name.isNotEmpty
+                      ? coupon.name.toUpperCase()
+                      : 'COUPON',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white.withValues(alpha: 0.9),
+                    letterSpacing: 1.2,
+                  ),
                 ),
               ),
+              const SizedBox(width: 8),
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -221,14 +220,18 @@ class CouponTicketCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 14),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            alignment: WrapAlignment.spaceBetween,
             children: [
               _metaRich(
                 'Min spend ',
                 coupon.minSpend > 0 ? '৳${coupon.minSpend}' : 'None',
               ),
               _metaRich('Valid ', coupon.validRoutes),
+              if (coupon.coachClass.toLowerCase() != 'all coaches')
+                _metaRich('Coach ', coupon.coachClass),
               if (coupon.expiresAt != null)
                 Text(
                   '⏳ Ends ${_fmtDate(coupon.expiresAt!)}',

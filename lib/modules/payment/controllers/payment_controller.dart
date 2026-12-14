@@ -9,6 +9,7 @@ import '../../../core/services/booking_storage_service.dart';
 import '../../../core/services/firebase_auth_service.dart';
 import '../../../core/services/firestore_service.dart';
 import '../../../core/utils/app_snackbar.dart';
+import '../../../core/utils/coupon_eligibility_helper.dart';
 import '../../../core/utils/travel_date_helper.dart';
 import '../../home/models/bus_model.dart';
 import '../../select_seats/controllers/select_seats_controller.dart';
@@ -138,16 +139,29 @@ class PaymentController extends GetxController {
     appliedCoupon = null;
     appliedDiscountValue = 0;
 
-    ({String code, String discountType, int discountValue})? matched;
+    CouponRule? matched;
+    String? errorKey;
+    Map<String, String> errorParams = const {};
     try {
-      matched = await Get.find<FirestoreService>().fetchActiveCoupon(code);
+      final result = await Get.find<FirestoreService>().fetchActiveCoupon(
+        code,
+        subtotal: subtotal,
+        busRoute: bus.route,
+        busCategory: bus.category,
+      );
+      matched = result.coupon;
+      errorKey = result.errorKey;
+      errorParams = result.errorParams;
     } on Exception {
       matched = null;
     }
 
     if (matched == null) {
       update();
-      AppSnackbar.error('invalid_coupon'.tr, 'enter_valid_coupon'.tr);
+      final message = errorKey != null
+          ? errorKey.trParams(errorParams)
+          : 'enter_valid_coupon'.tr;
+      AppSnackbar.error('invalid_coupon'.tr, message);
       return;
     }
 
