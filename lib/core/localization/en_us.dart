@@ -250,6 +250,13 @@ const Map<String, String> enUs = {
   'select_gender': 'Please select a gender.',
   'invalid_coupon': 'Invalid coupon',
   'enter_valid_coupon': 'Enter a valid coupon code.',
+  'coupon_min_seats_error':
+      'Book at least @count seat(s) in a single booking to unlock this coupon.',
+  'coupon_limit_reached_error':
+      'This coupon has reached its maximum user limit.',
+  'coupon_min_spend_error': 'Minimum spend of ৳@amount required.',
+  'coupon_route_error': 'This coupon is only valid for @route.',
+  'coupon_coach_error': 'This coupon is only valid for @coach coaches.',
   'coupon_applied': 'Coupon applied',
   'you_saved': 'You saved',
   'ticket_not_saved': 'Ticket was not saved',
@@ -282,6 +289,8 @@ const Map<String, String> enUs = {
   'ticket_expired_title': 'Ticket Expired',
   'ticket_expired_msg': 'This bus has already arrived at its destination.',
   'travel_date_label': 'Travel Date',
+  'price': 'Price',
+  'arrival_label': 'Arrival',
   'runs_daily': 'Every day',
   'runs_every_days': 'Every @days days',
 };

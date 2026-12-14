@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/notification_model.dart';
+import '../utils/coupon_eligibility_helper.dart';
 import 'firestore_service.dart';
 import 'local_notification_service.dart';
 
@@ -120,19 +121,7 @@ class NotificationService {
     }, onError: (_) {});
   }
 
-  NotificationModel _toCouponNotification(
-    ({
-      String code,
-      String discountType,
-      int discountValue,
-      DateTime? expiresAt,
-      int minSpend,
-      String validRoutes,
-      bool isNewUserOnly,
-      String description,
-    })
-        c,
-  ) {
+  NotificationModel _toCouponNotification(CouponRule c) {
     final discount = c.discountType == 'fixed'
         ? '৳${c.discountValue}'
         : '${c.discountValue}%';

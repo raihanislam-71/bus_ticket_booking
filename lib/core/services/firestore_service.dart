@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
@@ -8,6 +10,7 @@ import '../../modules/profile/models/counter_support_model.dart';
 import '../constants/api_endpoints.dart';
 import '../models/booked_ticket.dart';
 import '../models/notification_model.dart';
+import '../utils/coupon_eligibility_helper.dart';
 
 /// Thrown when a selected seat was booked by admin or another user first.
 class SeatAlreadyBookedException implements Exception {
@@ -219,6 +222,8 @@ class FirestoreService {
         'createdAt': FieldValue.serverTimestamp(),
       });
     });
+
+    await _claimEligibleCouponsForBooking(ticket.seats.length);
   }
 
   Future<List<BookedTicket>> fetchUserBookings() async {
@@ -290,181 +295,291 @@ class FirestoreService {
     await batch.commit();
   }
 
-  Future<({Map<String, int> usage, bool newUserCouponBlocked})>
-      _fetchUserCouponState() async {
+  List<({int seatsCount, DateTime? createdAt})> _extractBookingSummaries(
+    List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
+  ) {
+    final list = <({int seatsCount, DateTime? createdAt})>[];
+    for (final doc in docs) {
+      final data = doc.data();
+      if (data['status'] == 'cancelled') continue;
+      final raw = data['seats'];
+      if (raw is! List || raw.isEmpty) continue;
+      final rawCreated = data['createdAt'];
+      final createdAt = rawCreated is Timestamp ? rawCreated.toDate() : null;
+      list.add((seatsCount: raw.length, createdAt: createdAt));
+    }
+    return list;
+  }
+
+  int _maxSeatsSince(
+    List<({int seatsCount, DateTime? createdAt})> bookings,
+    DateTime? couponCreatedAt,
+  ) {
+    var maxSeats = 0;
+    for (final b in bookings) {
+      if (couponCreatedAt != null &&
+          b.createdAt != null &&
+          b.createdAt!.isBefore(couponCreatedAt)) {
+        continue;
+      }
+      if (b.seatsCount > maxSeats) maxSeats = b.seatsCount;
+    }
+    return maxSeats;
+  }
+
+  Future<List<({int seatsCount, DateTime? createdAt})>>
+      _fetchBookingSummaries() async {
+    final uid = currentUid;
+    if (uid == null) return const [];
+    final snap = await _bookingsRef.where('userId', isEqualTo: uid).get();
+    return _extractBookingSummaries(snap.docs);
+  }
+
+  Future<
+      ({
+        Map<String, int> usage,
+        bool newUserCouponBlocked,
+        List<({int seatsCount, DateTime? createdAt})> bookings,
+      })> _fetchUserCouponState({
+    List<({int seatsCount, DateTime? createdAt})>? bookingsOverride,
+  }) async {
     final uid = currentUid;
     if (uid == null) {
-      return (usage: const <String, int>{}, newUserCouponBlocked: false);
+      return (
+        usage: const <String, int>{},
+        newUserCouponBlocked: false,
+        bookings: const <({int seatsCount, DateTime? createdAt})>[],
+      );
     }
-    final snap = await _usersRef.doc(uid).get();
+    final userFuture = _usersRef.doc(uid).get();
+    final bookingsFuture = bookingsOverride != null
+        ? Future.value(bookingsOverride)
+        : _fetchBookingSummaries();
+    final snap = await userFuture;
+    final bookings = await bookingsFuture;
     final data = snap.data();
     final blocked = data?['newUserCouponBlocked'] == true;
     final raw = data?['couponUsage'];
     final usage = raw is Map
         ? raw.map((k, v) => MapEntry('$k', (v as num?)?.toInt() ?? 0))
         : const <String, int>{};
-    return (usage: usage, newUserCouponBlocked: blocked);
+    return (
+      usage: usage,
+      newUserCouponBlocked: blocked,
+      bookings: bookings,
+    );
   }
 
-  bool _isNewUserCoupon(String code, Map<String, dynamic> data) {
-    if (data['isNewUserOnly'] == true ||
-        data['newUserOnly'] == true ||
-        data['forNewUsers'] == true ||
-        data['type'] == 'new_user') {
-      return true;
+  Future<void> _claimEligibleCouponsForBooking(int bookingSeatsCount) async {
+    final uid = currentUid;
+    if (uid == null || bookingSeatsCount <= 0) return;
+    try {
+      final snap = await _couponsRef.where('isActive', isEqualTo: true).get();
+      final now = DateTime.now();
+      final state = await _fetchUserCouponState(
+        bookingsOverride: [(seatsCount: bookingSeatsCount, createdAt: now)],
+      );
+      for (final doc in snap.docs) {
+        final rule = CouponRule.fromMap(doc.id, doc.data());
+        if (rule.code.isEmpty || rule.minSeats <= 0) continue;
+        if (bookingSeatsCount < rule.minSeats) continue;
+        if (!rule.isUnlockedForUser(
+          uid: uid,
+          maxSingleBookingSeats: bookingSeatsCount,
+          usage: state.usage,
+          newUserCouponBlocked: state.newUserCouponBlocked,
+        )) {
+          continue;
+        }
+        await _claimCouponIfNeeded(rule, uid);
+      }
+    } on FirebaseException {
+      // Do not fail booking if coupon claim tracking cannot be updated.
     }
-    return code.contains('WELCOME') ||
-        code.contains('NEWUSER') ||
-        code.contains('NEW_USER');
   }
 
-  /// Validates an active, non-expired coupon respecting per-user usage limit.
-  Future<({String code, String discountType, int discountValue})?>
-      fetchActiveCoupon(String code) async {
+  Future<bool> _claimCouponIfNeeded(CouponRule rule, String? uid) async {
+    if (uid == null || uid.isEmpty) return false;
+    if (rule.isClaimedBy(uid)) return true;
+    if (rule.globalLimit <= 0 && rule.minSeats <= 0) return true;
+    try {
+      return await _db.runTransaction((tx) async {
+        final ref = _couponsRef.doc(rule.docId);
+        final snap = await tx.get(ref);
+        final data = snap.data();
+        if (data == null) return false;
+        final fresh = CouponRule.fromMap(snap.id, data);
+        if (fresh.isClaimedBy(uid)) return true;
+        if (fresh.globalLimit > 0 && fresh.claimedCount >= fresh.globalLimit) {
+          return false;
+        }
+        tx.update(ref, {
+          'claimedBy': FieldValue.arrayUnion([uid]),
+          'claimedCount': FieldValue.increment(1),
+        });
+        return true;
+      });
+    } on FirebaseException {
+      return rule.hasClaimCapacityFor(uid);
+    }
+  }
+
+  /// Validates an active, non-expired coupon against user & checkout conditions.
+  Future<({CouponRule? coupon, String? errorKey, Map<String, String> errorParams})>
+      fetchActiveCoupon(
+    String code, {
+    required int subtotal,
+    required String busRoute,
+    required String busCategory,
+  }) async {
     final normalized = code.trim().toUpperCase();
-    if (normalized.isEmpty) return null;
+    if (normalized.isEmpty) {
+      return (coupon: null, errorKey: null, errorParams: const <String, String>{});
+    }
     final snap = await _couponsRef
         .where('code', isEqualTo: normalized)
         .where('isActive', isEqualTo: true)
         .limit(1)
         .get();
-    if (snap.docs.isEmpty) return null;
-    final data = snap.docs.first.data();
-    final expiresAt = data['expiresAt'];
-    if (expiresAt is Timestamp && expiresAt.toDate().isBefore(DateTime.now())) {
-      return null;
+    if (snap.docs.isEmpty) {
+      return (coupon: null, errorKey: null, errorParams: const <String, String>{});
     }
+    final doc = snap.docs.first;
+    final rule = CouponRule.fromMap(doc.id, doc.data());
+    final uid = currentUid;
     final state = await _fetchUserCouponState();
-    if (state.newUserCouponBlocked && _isNewUserCoupon(normalized, data)) {
-      return null;
+
+    if (rule.expiresAt != null && rule.expiresAt!.isBefore(DateTime.now())) {
+      return (coupon: null, errorKey: null, errorParams: const <String, String>{});
     }
-    final perUserLimit = ((data['perUserLimit'] ??
-                data['userLimit'] ??
-                data['maxUsesPerUser']) as num?)
-            ?.toInt() ??
-        0;
-    if (perUserLimit > 0 && (state.usage[normalized] ?? 0) >= perUserLimit) {
-      return null;
+    if (state.newUserCouponBlocked && rule.isNewUserOnly) {
+      return (coupon: null, errorKey: null, errorParams: const <String, String>{});
+    }
+    if (rule.perUserLimit > 0 &&
+        (state.usage[rule.code] ?? 0) >= rule.perUserLimit) {
+      return (coupon: null, errorKey: null, errorParams: const <String, String>{});
+    }
+    if (!rule.hasClaimCapacityFor(uid)) {
+      return (
+        coupon: null,
+        errorKey: 'coupon_limit_reached_error',
+        errorParams: const <String, String>{},
+      );
+    }
+    final maxSeats = _maxSeatsSince(state.bookings, rule.createdAt);
+    if (rule.minSeats > 0 &&
+        maxSeats < rule.minSeats &&
+        !rule.isClaimedBy(uid)) {
+      return (
+        coupon: null,
+        errorKey: 'coupon_min_seats_error',
+        errorParams: {'count': '${rule.minSeats}'},
+      );
+    }
+    final checkoutErr = rule.validateCheckout(
+      subtotal: subtotal,
+      busRoute: busRoute,
+      busCategory: busCategory,
+    );
+    if (checkoutErr != null) {
+      return (
+        coupon: null,
+        errorKey: checkoutErr.key,
+        errorParams: checkoutErr.params,
+      );
     }
     return (
-      code: (data['code'] as String?) ?? normalized,
-      discountType: (data['discountType'] as String?) ?? 'percent',
-      discountValue: (data['discountValue'] as num?)?.toInt() ?? 0,
+      coupon: rule,
+      errorKey: null,
+      errorParams: const <String, String>{},
     );
   }
 
-  /// Fetches all active, non-expired, unused coupons from Firestore `coupons`.
-  Future<
-    List<
-      ({
-        String code,
-        String discountType,
-        int discountValue,
-        DateTime? expiresAt,
-        int minSpend,
-        String validRoutes,
-        bool isNewUserOnly,
-        String description,
-      })
-    >
-  >
-  fetchActiveCoupons() async {
+  /// Fetches all active, non-expired, unlocked coupons from Firestore `coupons`.
+  Future<List<CouponRule>> fetchActiveCoupons() async {
     final snap = await _couponsRef.where('isActive', isEqualTo: true).get();
     final state = await _fetchUserCouponState();
     return _mapAvailableCoupons(snap.docs, state);
   }
 
-  /// Streams active, non-expired, unused coupons in real time.
-  Stream<
-    List<
-      ({
-        String code,
-        String discountType,
-        int discountValue,
-        DateTime? expiresAt,
-        int minSpend,
-        String validRoutes,
-        bool isNewUserOnly,
-        String description,
-      })
-    >
-  >
-  watchActiveCoupons() {
-    return _couponsRef.where('isActive', isEqualTo: true).snapshots().asyncMap(
-      (snap) async {
-        final state = await _fetchUserCouponState();
-        return _mapAvailableCoupons(snap.docs, state);
-      },
-    );
+  /// Streams active, non-expired, unlocked coupons in real time.
+  Stream<List<CouponRule>> watchActiveCoupons() {
+    final uid = currentUid;
+    final controller = StreamController<List<CouponRule>>();
+    QuerySnapshot<Map<String, dynamic>>? latestCoupons;
+    List<({int seatsCount, DateTime? createdAt})>? latestBookings;
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? couponSub;
+    StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? bookingSub;
+
+    Future<void> emitIfReady() async {
+      final couponsSnap = latestCoupons;
+      if (couponsSnap == null || controller.isClosed) return;
+      final state = await _fetchUserCouponState(
+        bookingsOverride: latestBookings,
+      );
+      final items = await _mapAvailableCoupons(couponsSnap.docs, state);
+      if (!controller.isClosed) {
+        controller.add(items);
+      }
+    }
+
+    controller.onListen = () {
+      couponSub = _couponsRef
+          .where('isActive', isEqualTo: true)
+          .snapshots()
+          .listen((snap) {
+        latestCoupons = snap;
+        emitIfReady();
+      }, onError: controller.addError);
+
+      if (uid != null) {
+        bookingSub = _bookingsRef
+            .where('userId', isEqualTo: uid)
+            .snapshots()
+            .listen((snap) {
+          latestBookings = _extractBookingSummaries(snap.docs);
+          emitIfReady();
+        }, onError: (_) {});
+      } else {
+        latestBookings = const [];
+      }
+    };
+
+    controller.onCancel = () async {
+      await couponSub?.cancel();
+      await bookingSub?.cancel();
+    };
+
+    return controller.stream;
   }
 
-  List<
-    ({
-      String code,
-      String discountType,
-      int discountValue,
-      DateTime? expiresAt,
-      int minSpend,
-      String validRoutes,
-      bool isNewUserOnly,
-      String description,
-    })
-  >
-  _mapAvailableCoupons(
+  Future<List<CouponRule>> _mapAvailableCoupons(
     List<QueryDocumentSnapshot<Map<String, dynamic>>> docs,
-    ({Map<String, int> usage, bool newUserCouponBlocked}) state,
-  ) {
-    final now = DateTime.now();
-    final items =
-        <
-          ({
-            String code,
-            String discountType,
-            int discountValue,
-            DateTime? expiresAt,
-            int minSpend,
-            String validRoutes,
-            bool isNewUserOnly,
-            String description,
-          })
-        >[];
+    ({
+      Map<String, int> usage,
+      bool newUserCouponBlocked,
+      List<({int seatsCount, DateTime? createdAt})> bookings,
+    }) state,
+  ) async {
+    final uid = currentUid;
+    final items = <CouponRule>[];
     for (final doc in docs) {
-      final data = doc.data();
-      final rawExp = data['expiresAt'];
-      final expiresAt = rawExp is Timestamp ? rawExp.toDate() : null;
-      if (expiresAt != null && expiresAt.isBefore(now)) continue;
-      final code = ((data['code'] as String?) ?? doc.id).trim().toUpperCase();
-      if (code.isEmpty) continue;
-      final isNewUser = _isNewUserCoupon(code, data);
-      if (state.newUserCouponBlocked && isNewUser) continue;
-      final limit = ((data['perUserLimit'] ??
-                  data['userLimit'] ??
-                  data['maxUsesPerUser']) as num?)
-              ?.toInt() ??
-          0;
-      if (limit > 0 && (state.usage[code] ?? 0) >= limit) continue;
-      final minSpend = ((data['minSpend'] ??
-                  data['minAmount'] ??
-                  data['minimumSpend']) as num?)
-              ?.toInt() ??
-          0;
-      final validRoutes =
-          ((data['validRoutes'] ?? data['routes'] ?? data['applicableRoutes'])
-                  as String?)
-              ?.trim() ??
-          '';
-      final description =
-          ((data['description'] ?? data['subtitle']) as String?)?.trim() ?? '';
-      items.add((
-        code: code,
-        discountType: (data['discountType'] as String?) ?? 'percent',
-        discountValue: (data['discountValue'] as num?)?.toInt() ?? 0,
-        expiresAt: expiresAt,
-        minSpend: minSpend,
-        validRoutes: validRoutes.isEmpty ? 'All routes' : validRoutes,
-        isNewUserOnly: isNewUser,
-        description: description,
-      ));
+      final rule = CouponRule.fromMap(doc.id, doc.data());
+      if (rule.code.isEmpty) continue;
+      final maxSeats = _maxSeatsSince(state.bookings, rule.createdAt);
+      if (!rule.isUnlockedForUser(
+        uid: uid,
+        maxSingleBookingSeats: maxSeats,
+        usage: state.usage,
+        newUserCouponBlocked: state.newUserCouponBlocked,
+      )) {
+        continue;
+      }
+      if (rule.globalLimit > 0 && !rule.isClaimedBy(uid)) {
+        final claimed = await _claimCouponIfNeeded(rule, uid);
+        if (!claimed) continue;
+      }
+      items.add(rule);
     }
     return items;
   }

@@ -54,6 +54,27 @@ class BusTicketApp extends StatelessWidget {
   final ThemeMode initialThemeMode;
   final Locale initialLocale;
 
+  /// Centers the entire app (including AppBar and bottom bars) within max 520px.
+  static Widget mobileFrameBuilder(BuildContext context, Widget? child) {
+    if (child == null) return const SizedBox.shrink();
+    final mq = MediaQuery.of(context);
+    final constrainedWidth = mq.size.width > 520 ? 520.0 : mq.size.width;
+    return ColoredBox(
+      color: AppTheme.scaffoldBg(context),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: ClipRect(
+            child: MediaQuery(
+              data: mq.copyWith(size: Size(constrainedWidth, mq.size.height)),
+              child: child,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
@@ -71,6 +92,7 @@ class BusTicketApp extends StatelessWidget {
       ],
       initialBinding: AppBindings(),
       initialRoute: '/splash',
+      builder: mobileFrameBuilder,
       getPages: [
         GetPage(name: '/splash', page: () => const SplashView()),
         GetPage(name: '/login', page: () => const LoginView()),
