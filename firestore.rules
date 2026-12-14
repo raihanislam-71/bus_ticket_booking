@@ -310,6 +310,18 @@ service cloud.firestore {
              (!('readBy' in resource.data) || request.resource.data.readBy.hasAll(resource.data.readBy));
     }
 
+    function isValidCouponClaimUpdate() {
+      return isAuthenticated() &&
+             request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimedBy', 'claimedCount']) &&
+             request.resource.data.claimedBy is list &&
+             request.resource.data.claimedBy.hasAll(resource.data.get('claimedBy', [])) &&
+             !(request.auth.uid in resource.data.get('claimedBy', [])) &&
+             request.auth.uid in request.resource.data.claimedBy &&
+             request.resource.data.claimedBy.size() == resource.data.get('claimedBy', []).size() + 1 &&
+             request.resource.data.claimedCount is int &&
+             request.resource.data.claimedCount == resource.data.get('claimedCount', 0) + 1;
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -399,10 +411,11 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Coupons: authenticated users can read; admins can write.
+    // Coupons: authenticated users can read and claim coupons; admins can write.
     match /coupons/{couponId} {
       allow read: if isAuthenticated();
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isValidCouponClaimUpdate();
     }
 
     // Settings: payment methods, support info, etc.
